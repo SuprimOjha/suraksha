@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Battery, Bell, Check, ChevronDown, Clock3, Compass, Heart, LifeBuoy, LockKeyhole, MapPin, Menu, MessageCircle, Navigation, Plus, Radio, Shield, ShieldCheck, Siren, Smartphone, Timer, Users, Wifi, X } from "lucide-react";
 import StatusPill from "./components/StatusPill";
 import { initialContacts, initialEvents } from "./data/mock";
@@ -49,7 +49,7 @@ export default function App() {
     addEvent("SOS simulation started", "Demo only · no message or call was sent");
     setSosOpen(true);
   };
-  const addContact = (e: React.FormEvent) => {
+  const addContact = (e: FormEvent) => {
     e.preventDefault();
     if (!contactName.trim() || !contactPhone.trim()) return;
     setContacts(old => [...old, { id: crypto.randomUUID(), name: contactName.trim(), relation: contactRelation, phone: contactPhone.trim(), initials: contactName.trim().split(/\\s+/).slice(0,2).map(p => p[0]).join("").toUpperCase() }]);
@@ -103,7 +103,7 @@ function Overview({ contacts, events, journeyActive, seconds, formatTime, onSOS,
   </>;
 }
 
-function Metric({ icon, label, value, note, tone }: { icon: React.ReactNode; label: string; value: string; note: string; tone: string }) {
+function Metric({ icon, label, value, note, tone }: { icon: ReactNode; label: string; value: string; note: string; tone: string }) {
   return <div className="panel metric-card"><div className={`metric-icon ${tone}`}>{icon}</div><span className="metric-label">{label}</span><strong className="metric-value">{value}</strong><small>{note}</small></div>;
 }
 function EventList({ events }: { events: AlertEvent[] }) {
