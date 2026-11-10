@@ -117,6 +117,13 @@ class SerialBridge:
                 self.last_error = "Ignored a non-JSON serial line."
             except (serial.SerialException, OSError) as exc:
                 self.last_error = str(exc)
+                with self.lock:
+                    if self.serial is connection:
+                        try:
+                            self.serial.close()
+                        except (serial.SerialException, OSError):
+                            pass
+                        self.serial = None
                 break
             time.sleep(0.01)
 
