@@ -17,6 +17,7 @@ from serial.tools import list_ports
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from protocol import decode_message
 
 APP_NAME = "SURAKSHA Device Bridge"
 BAUD_RATE = int(os.getenv("SURAKSHA_BAUD", "115200"))
@@ -102,11 +103,15 @@ class SerialBridge:
                     connection = self.serial
                 if not connection or not connection.is_open:
                     break
-                raw = connection.readline()
+                raw = connection.read_until(expected=b"\\n", size=1024)
                 if not raw:
                     continue
-                message = json.loads(raw.decode("utf-8").strip())
-                if not isinstance(message, dict):
+                if len(raw) >= 1024 and not raw.endswith(b"\\n"):
+                    self.last_error = "Ignored an oversized serial message."
+                    continue
+                message = decode_message(raw)
+                if message is None:
+                    self.last_error = "Ignored an invalid serial JSON message."
                     continue
                 self.last_message = message
                 self.last_seen = datetime.now(timezone.utc).isoformat()
