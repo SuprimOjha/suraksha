@@ -2,51 +2,62 @@
 
 **Your safety. Your signal. Your network.**
 
-SURAKSHA is a hardware-assisted personal emergency SOS prototype being designed for women and girls in Nepal and India. The software-first phase provides a mobile-first safety dashboard, simulated SOS workflow, trusted-contact management, journey check-in timer, event history, and a clear integration contract for the future ESP32/GPS/GSM/LoRa device.
+SURAKSHA is a student-built, hardware-assisted personal safety project being developed for women, girls, and other people who may need a discreet way to ask trusted people for help in Nepal and India.
 
-> **Safety notice:** This repository is a prototype, not a certified emergency device or emergency-response service. The current demo does not contact police, emergency services, or real contacts. Do not rely on it for personal protection.
+It is designed as an approachable learning and innovation project: students can explore frontend development, Python APIs, ESP32 electronics, GPS, cellular communication, privacy, and real-world product design while building something with a meaningful social purpose.
+
+> **Safety notice:** SURAKSHA is a prototype, not a certified emergency device or emergency-response service. The current software demo does not contact police, emergency services, or real contacts. Do not rely on it for personal protection.
+
+## Who this project is for
+
+- Students and beginner makers learning software, electronics, IoT, and responsible product development.
+- School and college innovation clubs exploring practical safety technology.
+- Mentors and contributors who want to help test and improve a student-led prototype.
+- Communities interested in consent-based personal safety tools.
+
+You do not need to be an expert to contribute. Start with the documentation, try the web demo, and choose a small, clearly scoped improvement.
 
 ## What is being built
 
-- Discreet SOS workflow with visible activation and cancellation states.
+- A mobile-first safety dashboard with a clearly labelled SOS demonstration.
 - Trusted-circle contact management.
-- Journey mode with a check-in countdown and missed-check-in escalation simulation.
-- Location panel designed for future GPS integration.
-- Device/network readiness indicators.
-- Event history and delivery-state simulation.
-- Hardware and API documentation for the next development phase.
+- Journey mode with a check-in countdown and missed-check-in simulation.
+- A Python device bridge that connects a local frontend to an ESP32 over USB serial.
+- An ESP32 firmware example for button events and device telemetry.
+- A future location panel for GPS integration.
+- Hardware and API documentation for future cellular and optional LoRa experiments.
 
 ## Current status
 
-**Software-first foundation — in progress.** Hardware-dependent features are deliberately marked as planned until tested with real components.
+**Student prototype — in progress.** The dashboard and local demo flows are implemented. The Python bridge and ESP32 integration are being developed as separate, reviewable steps. Hardware-dependent features must remain labelled as unavailable until tested with real components.
 
-## Planned architecture
+## Architecture
 
 ```text
-SURAKSHA wearable
-  ESP32 + SOS button + vibration motor + IMU
-  GPS receiver + cellular modem + optional LoRa
+SURAKSHA web frontend (React + TypeScript)
               |
-       BLE / Wi-Fi / GSM / LoRa
+        HTTP / JSON API
               |
-       SURAKSHA application
+    Python FastAPI device bridge
               |
-    API + alert/event management
+       USB serial / JSON lines
               |
-       Trusted contacts
+       ESP32 + SOS button
+              |
+    Future GPS / GSM / vibration
 ```
 
-The actual communication path depends on the deployment. LoRa requires deployed relay/gateway infrastructure; GPS may not work indoors; cellular service depends on local operator coverage and compatible hardware.
+The first integration is intended for local development over USB serial. It is not an internet-connected emergency dispatch system. LoRa requires deployed relay/gateway infrastructure; GPS may not work indoors; cellular service depends on local operator coverage and compatible hardware.
 
-## Planned technology
+## Technology
 
 - Frontend: React, TypeScript, Vite.
-- Styling: responsive CSS with accessible controls.
-- Prototype data: local browser storage and clearly labelled simulated events.
-- Future device firmware: ESP32 (platform and radio module to be finalized).
-- Future backend: API service with authentication, contact verification, rate limits, and audit logging.
+- Device bridge: Python, FastAPI, pyserial.
+- Firmware: ESP32 Arduino framework and ArduinoJson.
+- Prototype data: local browser storage and explicitly labelled simulated events.
+- Future hardware: GPS receiver, cellular modem, vibration motor, optional IMU/LoRa.
 
-## Run locally
+## Run the frontend
 
 Requirements: Node.js 20 or newer and npm.
 
@@ -57,19 +68,33 @@ npm run dev
 
 Open the local URL printed by Vite.
 
+## Run the ESP32 bridge
+
+See [ESP32 setup guide](docs/ESP32_SETUP.md) for wiring, firmware upload, serial configuration, and frontend connection instructions.
+
+The bridge is designed for local testing. Do not expose it to the public internet or use it to deliver real emergency alerts without authentication, security review, and end-to-end testing.
+
 ## Repository structure
 
 ```text
 src/
   components/
   data/
+  services/
   types/
   App.tsx
   main.tsx
   styles.css
+device_bridge/
+  main.py
+  protocol.py
+  requirements.txt
+firmware/
+  esp32/
 docs/
   ARCHITECTURE.md
   API.md
+  ESP32_SETUP.md
   HARDWARE.md
   SAFETY_AND_PRIVACY.md
   TEST_PLAN.md
@@ -84,20 +109,22 @@ docs/
 5. Minimize stored location data and protect contact information.
 6. Treat emergency numbers and integrations as country- and region-specific.
 7. Test false alarms, network loss, low battery, and failed delivery before any field pilot.
+8. Keep beginner contributions small, documented, and safe to test.
 
 ## Roadmap
 
-- [x] Create project repository and define the prototype scope.
-- [ ] Build responsive safety dashboard and simulated SOS flow.
-- [ ] Add trusted-contact and journey-mode interactions.
-- [ ] Document hardware, API contracts, safety, and test strategy.
-- [ ] Implement backend and authenticated alert delivery.
-- [ ] Integrate and bench-test the wearable hardware.
+- [x] Build responsive safety dashboard and simulated SOS flow.
+- [x] Add trusted-contact and journey-mode interactions.
+- [x] Document hardware, API, safety, and test boundaries.
+- [ ] Complete and test the local Python-to-ESP32 serial bridge.
+- [ ] Integrate verified device telemetry into the frontend.
+- [ ] Add GPS and bench-test location quality.
+- [ ] Evaluate cellular alert delivery with consent and test recipients.
 - [ ] Conduct a consent-based pilot with clear limitations.
 
 ## Contributing
 
-Keep changes small and documented. Do not add real personal phone numbers, API keys, GPS traces, or other sensitive data to the repository.
+Students and first-time contributors are welcome. Please read the documentation before changing device or alert behaviour. Use test devices and test recipients only. Never commit personal phone numbers, API keys, GPS traces, or other sensitive information.
 
 ## License
 
