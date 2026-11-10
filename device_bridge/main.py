@@ -1,0 +1,175 @@
+"""Local USB-serial bridge between the SURAKSHA web app and an ESP32.
+
+Run locally only. This service is intentionally not an emergency dispatch service.
+"""
+from __future__ import annotations
+
+import json
+import os
+import threading
+import time
+from collections import deque
+from datetime import datetime, timezone
+from typing import Any
+
+import serial
+from serial.tools import list_ports
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+APP_NAME = "SURAKSHA Device Bridge"
+BAUD_RATE = int(os.getenv("SURAKSHA_BAUD", "115200"))
+ALLOWED_ORIGINS = os.getenv(
+    "SURAKSHA_ALLOWED_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173",
+).split(",")
+
+app = FastAPI(title=APP_NAME, version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in ALLOWED_ORIGINS if origin.strip()],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+
+class ConnectRequest(BaseModel):
+    port: str | None = Field(default=None, description="Serial port, e.g. COM5 or /dev/ttyUSB0")
+
+
+class CommandRequest(BaseModel):
+    command: str = Field(pattern="^ping$")
+
+
+class SerialBridge:
+    def __init__(self) -> None:
+        self.serial: serial.Serial | None = None
+        self.lock = threading.RLock()
+        self.reader: threading.Thread | None = None
+        self.stop_event = threading.Event()
+        self.last_message: dict[str, Any] | None = None
+        self.last_seen: str | None = None
+        self.last_error: str | None = None
+        self.events: deque[dict[str, Any]] = deque(maxlen=30)
+
+    def ports(self) -> list[dict[str, str]]:
+        return [{"device": p.device, "description": p.description} for p in list_ports.comports()]
+
+    def connect(self, requested_port: str | None) -> dict[str, Any]:
+        with self.lock:
+            if self.serial and self.serial.is_open:
+                return self.status()
+            available = self.ports()
+            port = requested_port or os.getenv("SURAKSHA_SERIAL_PORT")
+            if not port:
+                if len(available) == 1:
+                    port = available[0]["device"]
+                else:
+                    raise HTTPException(
+                        status_code=400,
+                        detail={"message": "Choose a serial port.", "available_ports": available},
+                    )
+            if requested_port and port not in {item["device"] for item in available}:
+                raise HTTPException(status_code=400, detail="Requested serial port was not detected.")
+            try:
+                self.serial = serial.Serial(port, BAUD_RATE, timeout=0.25, write_timeout=1)
+                self.stop_event.clear()
+                self.last_error = None
+                self.reader = threading.Thread(target=self._read_loop, daemon=True)
+                self.reader.start()
+                return self.status()
+            except (serial.SerialException, OSError) as exc:
+                self.serial = None
+                self.last_error = str(exc)
+                raise HTTPException(status_code=503, detail=f"Could not open {port}: {exc}") from exc
+
+    def disconnect(self) -> dict[str, Any]:
+        self.stop_event.set()
+        with self.lock:
+            if self.serial:
+                try:
+                    self.serial.close()
+                finally:
+                    self.serial = None
+        return self.status()
+
+    def _read_loop(self) -> None:
+        while not self.stop_event.is_set():
+            try:
+                with self.lock:
+                    connection = self.serial
+                if not connection or not connection.is_open:
+                    break
+                raw = connection.readline()
+                if not raw:
+                    continue
+                message = json.loads(raw.decode("utf-8").strip())
+                if not isinstance(message, dict):
+                    continue
+                self.last_message = message
+                self.last_seen = datetime.now(timezone.utc).isoformat()
+                self.last_error = None
+                if message.get("type") in {"sos", "button"}:
+                    self.events.append({"received_at": self.last_seen, **message})
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                self.last_error = "Ignored a non-JSON serial line."
+            except (serial.SerialException, OSError) as exc:
+                self.last_error = str(exc)
+                break
+            time.sleep(0.01)
+
+    def command(self, command: str) -> dict[str, Any]:
+        with self.lock:
+            if not self.serial or not self.serial.is_open:
+                raise HTTPException(status_code=409, detail="ESP32 is not connected.")
+            payload = json.dumps({"type": "command", "command": command}) + "\n"
+            try:
+                self.serial.write(payload.encode("utf-8"))
+                self.serial.flush()
+            except (serial.SerialException, OSError) as exc:
+                self.last_error = str(exc)
+                raise HTTPException(status_code=503, detail="Serial command failed.") from exc
+        return {"accepted": True, "command": command, "sent_at": datetime.now(timezone.utc).isoformat()}
+
+    def status(self) -> dict[str, Any]:
+        connected = bool(self.serial and self.serial.is_open)
+        return {
+            "connected": connected,
+            "port": self.serial.port if connected else None,
+            "baud_rate": BAUD_RATE,
+            "device": self.last_message,
+            "last_seen": self.last_seen,
+            "last_error": self.last_error,
+            "available_ports": self.ports(),
+            "recent_events": list(self.events),
+        }
+
+
+bridge = SerialBridge()
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "service": APP_NAME}
+
+
+@app.get("/api/device/status")
+def device_status() -> dict[str, Any]:
+    return bridge.status()
+
+
+@app.post("/api/device/connect")
+def device_connect(request: ConnectRequest) -> dict[str, Any]:
+    return bridge.connect(request.port)
+
+
+@app.post("/api/device/disconnect")
+def device_disconnect() -> dict[str, Any]:
+    return bridge.disconnect()
+
+
+@app.post("/api/device/command")
+def device_command(request: CommandRequest) -> dict[str, Any]:
+    return bridge.command(request.command)
