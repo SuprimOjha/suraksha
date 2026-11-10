@@ -5,6 +5,7 @@ import DeviceConnection from "./components/DeviceConnection";
 import { initialContacts, initialEvents } from "./data/mock";
 import type { AlertEvent, Contact } from "./types";
 import { isValidPhoneInput } from "./utils/validation";
+import { safeWrite } from "./services/localStorage";
 
 type Tab = "overview" | "contacts" | "journey" | "history" | "device";
 const nav: { id: Tab; label: string; icon: typeof Shield }[] = [
