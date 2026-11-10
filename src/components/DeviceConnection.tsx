@@ -56,11 +56,11 @@ export default function DeviceConnection() {
     <div className="panel device-connection-card">
       <div className="panel-heading">
         <div><div className="eyebrow">LOCAL HARDWARE LINK</div><h2>ESP32 connection</h2><p>Connect your development board over USB serial.</p></div>
-        <StatusPill tone={status?.connected ? "good" : "warn"}>{status?.connected ? "Connected" : "Disconnected"}</StatusPill>
+        <StatusPill tone={status?.connected ? "good" : "warn"}>{status?.connected ? (status.telemetry_stale ? "Telemetry stale" : "Connected") : "Disconnected"}</StatusPill>
       </div>
       <div className="device-connection-state">
         <div className={`device-connection-icon ${status?.connected ? "is-connected" : ""}`}><Cable size={25}/></div>
-        <div><strong>{status?.connected ? String(device.device_id ?? "ESP32 device") : "No active device"}</strong><span>{status?.connected ? `Port ${status.port} · ${status.baud_rate} baud` : "Connect a board running SURAKSHA firmware."}</span></div>
+        <div><strong>{status?.connected ? String(device.device_id ?? "ESP32 device") : "No active device"}</strong><span>{status?.connected ? `Port ${status.port} · ${status.baud_rate} baud${status.telemetry_stale ? " · no recent device data" : ""}` : "Connect a board running SURAKSHA firmware."}</span></div>
       </div>
       <label className="device-port-label">Serial port
         <select value={selectedPort} onChange={e => setSelectedPort(e.target.value)} disabled={!!status?.connected || busy}>
