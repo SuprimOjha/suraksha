@@ -10,8 +10,13 @@ def encode_message(message: dict[str, Any]) -> bytes:
     return (json.dumps(message, separators=(",", ":")) + "\n").encode("utf-8")
 
 
+MAX_MESSAGE_BYTES = 1024
+
+
 def decode_message(line: bytes) -> dict[str, Any] | None:
-    """Decode a JSON object; return None for invalid/non-object messages."""
+    """Decode a bounded JSON object; return None for invalid messages."""
+    if len(line) > MAX_MESSAGE_BYTES:
+        return None
     try:
         value = json.loads(line.decode("utf-8").strip())
     except (UnicodeDecodeError, json.JSONDecodeError):
