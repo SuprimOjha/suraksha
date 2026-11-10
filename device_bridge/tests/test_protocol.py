@@ -16,6 +16,9 @@ class JsonLineProtocolTests(unittest.TestCase):
     def test_decode_rejects_non_object_json(self):
         self.assertIsNone(decode_message(b'["not", "an", "object"]\n'))
 
+    def test_decode_rejects_oversized_payload(self):
+        self.assertIsNone(decode_message(b'{"data":"' + b"x" * 1100 + b'"}\\n'))
+
     def test_decode_accepts_utf8_payload(self):
         message = {"type": "label", "value": "suraksha"}
         self.assertEqual(decode_message(encode_message(message)), message)
