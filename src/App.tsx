@@ -33,8 +33,8 @@ export default function App() {
   const [contactError, setContactError] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
 
-  useEffect(() => { localStorage.setItem("suraksha.contacts", JSON.stringify(contacts)); }, [contacts]);
-  useEffect(() => { localStorage.setItem("suraksha.events", JSON.stringify(events)); }, [events]);
+  useEffect(() => { safeWrite("suraksha.contacts", contacts); }, [contacts]);
+  useEffect(() => { safeWrite("suraksha.events", events); }, [events]);
   useEffect(() => {
     if (!journeyActive) return;
     const id = window.setInterval(() => setSeconds(s => {
