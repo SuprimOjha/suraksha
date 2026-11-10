@@ -142,8 +142,11 @@ class SerialBridge:
 
     def status(self) -> dict[str, Any]:
         connected = bool(self.serial and self.serial.is_open)
+        last_seen_at = datetime.fromisoformat(self.last_seen) if self.last_seen else None
+        telemetry_stale = bool(connected and (last_seen_at is None or (datetime.now(timezone.utc) - last_seen_at).total_seconds() > 10))
         return {
             "connected": connected,
+            "telemetry_stale": telemetry_stale,
             "port": self.serial.port if connected else None,
             "baud_rate": BAUD_RATE,
             "device": self.last_message,

@@ -4,6 +4,7 @@ export type SerialPort = { device: string; description: string };
 export type DeviceEvent = { received_at?: string; type?: string; trigger?: string; device_id?: string; uptime_ms?: number };
 export type DeviceStatus = {
   connected: boolean;
+  telemetry_stale: boolean;
   port: string | null;
   baud_rate: number;
   device: Record<string, unknown> | null;
