@@ -23,6 +23,7 @@ const rateLimits = new Map<string, { count: number; reset: number }>();
 let users: User[] = [];
 let invites: Invite[] = [];
 let alerts: Alert[] = [];
+const liveLocations = new Map<string, { username: string; latitude: number; longitude: number; accuracy_m: number | null; updated_at: string }>();
 
 function json(res: ServerResponse, status: number, value: unknown) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
@@ -209,6 +210,26 @@ const server = createServer(async (req, res) => {
       connected(invite.from_user_id, { type: "trusted_connected", username: user.username });
       connected(user.id, { type: "trusted_connected", username: users.find(u => u.id === invite.from_user_id)?.username });
       return json(res, 200, { ok: true });
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/v1/location") {
+      const user = authRequired(req, res); if (!user) return;
+      const input = await readBody(req);
+      if (!validCoordinate(input.latitude, -90, 90) || !validCoordinate(input.longitude, -180, 180)) return json(res, 400, { error: "Valid GPS coordinates are required." });
+      const location = { username: user.username, latitude: input.latitude, longitude: input.longitude, accuracy_m: typeof input.accuracy_m === "number" ? input.accuracy_m : null, updated_at: new Date().toISOString() };
+      liveLocations.set(user.id, location);
+      for (const recipientId of trustedIds(user.id)) connected(recipientId, { type: "location", location: { ...location, display_name: user.display_name } });
+      return json(res, 200, { accepted: true, updated_at: location.updated_at });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/v1/location") {
+      const user = authRequired(req, res); if (!user) return;
+      const visible = trustedIds(user.id).map(id => {
+        const location = liveLocations.get(id);
+        const owner = users.find(u => u.id === id);
+        return location && owner ? { ...location, display_name: owner.display_name } : null;
+      }).filter(Boolean);
+      return json(res, 200, visible);
     }
 
     if (req.method === "GET" && url.pathname === "/api/v1/alerts") {
