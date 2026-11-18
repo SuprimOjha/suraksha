@@ -69,8 +69,9 @@ export default function App() {
   const formatTime = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
 
   return <div className="app-shell">
+    {mobileNav && <button className="sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileNav(false)} />}
     <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
-      <div className="brand"><div className="brand-mark"><ShieldCheck size={22}/></div><div><strong>SURAKSHA</strong><span>PERSONAL SAFETY NETWORK</span></div></div>
+      <div className="brand"><img className="brand-logo" src="/logo.png" alt="SURAKSHA logo" /><div className="brand-copy"><strong>SURAKSHA</strong><span>PERSONAL SAFETY NETWORK</span></div></div>
       <div className="workspace-label">WORKSPACE</div>
       <nav>{nav.map(item => { const Icon = item.icon; return <button key={item.id} className={`nav-item ${tab === item.id ? "active" : ""}`} onClick={() => { setTab(item.id); setMobileNav(false); }}><Icon size={17}/><span>{item.label}</span>{item.id === "contacts" && <em>{contacts.length}</em>}</button>; })}</nav>
       <div className="sidebar-spacer"/>
