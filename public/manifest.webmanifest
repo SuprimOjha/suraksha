@@ -1,0 +1,13 @@
+{
+  "id": "/",
+  "name": "SURAKSHA Safety Network",
+  "short_name": "SURAKSHA",
+  "description": "Offline-first personal safety network and LoRa gateway dashboard.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f7fa",
+  "theme_color": "#f5f7fa",
+  "icons": []
+}
