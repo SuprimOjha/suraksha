@@ -129,3 +129,31 @@ Students and first-time contributors are welcome. Please read the documentation 
 ## License
 
 No license has been selected yet. All rights remain with the repository owner until a license is added.
+
+
+## Account-based trusted circle demo
+
+The current development branch adds a local account flow:
+
+1. Register two accounts from two phones/browsers using different usernames.
+2. Sign in to each account on the same local SURAKSHA server.
+3. From the first account, invite the second by username.
+4. Accept the invitation from the second account.
+5. Enable browser notifications on the receiving phone.
+6. Send a test SOS from the first account and observe the in-app floating alert and browser notification on the second account.
+
+The TypeScript server stores account records, password hashes, trusted-circle invitations, and alerts in local JSON files under `./data`. Passwords are hashed with Node.js scrypt. Sessions use HttpOnly cookies, held in server memory (so users must sign in again after a server restart). This is a local demonstration implementation, not a production identity system.
+
+### Live GPS and safe timer
+
+- Browser GPS sharing is opt-in and requires location permission.
+- A phone shares its browser-provided coordinates with accepted trusted contacts while the sharing toggle is enabled.
+- Safe timer options: 1 minute, 2 minutes, 5 minutes, and 1 hour.
+- If the timer expires while the app remains running, the server sends a missed-check-in event to connected trusted-circle clients.
+- A timer running only in the browser is not a reliable background alarm if the app is closed, suspended, or the phone loses power. A production timer needs server-side scheduling and a reachable always-on host.
+
+### Notification limitations in offline mode
+
+The app uses a local Server-Sent Events connection and foreground browser notifications. Phones must stay connected to the same Wi-Fi LAN and local server. A foreground floating alert is shown inside the app. Background notification delivery after the PWA is closed is not guaranteed without a supported push delivery service; a completely internet-free network cannot rely on remote push providers. Browser notification permission must be granted on each phone.
+
+The live GPS shown here is the phone browser's GPS/location provider, not yet the watch's NEO-6M GPS. The LoRa gateway firmware still needs to forward watch events to the local API before watch SOS can appear in the account-based trusted circle.
