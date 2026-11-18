@@ -22,7 +22,7 @@ You do not need to be an expert to contribute. Start with the documentation, try
 - A mobile-first safety dashboard with a clearly labelled SOS demonstration.
 - Trusted-circle contact management.
 - Journey mode with a check-in countdown and missed-check-in simulation.
-- A Python device bridge that connects a local frontend to an ESP32 over USB serial.
+- A local TypeScript API and event stream for an ESP32 LoRa gateway (new foundation; hardware integration pending).\n- An installable PWA shell with offline app caching.\n- A draft LoRa packet protocol with acknowledgements, replay protection, and telemetry fields.\n- A Python USB-serial bridge retained for the earlier bench-test path.
 - An ESP32 firmware example for button events and device telemetry.
 - A future location panel for GPS integration.
 - Hardware and API documentation for future cellular and optional LoRa experiments.
