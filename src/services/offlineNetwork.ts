@@ -36,7 +36,7 @@ export type LocalAlert = {
 };
 
 export class OfflineNetworkClient {
-  private socket: WebSocket | null = null;
+  private stream: EventSource | null = null;
 
   constructor(private readonly baseUrl = window.location.origin) {}
 
