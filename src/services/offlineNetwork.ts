@@ -15,13 +15,6 @@ export type DeviceTelemetry = {
   delivery_state: "radio_received" | "gateway_accepted" | "stored_locally" | "phone_seen" | "delivery_unknown";
 };
 
-export type LocalNetworkStatus = {
-  gateway_connected: boolean;
-  server_time: string;
-  latest_telemetry: DeviceTelemetry | null;
-  connected_clients: number;
-};
-
 export type LocalAlert = {
   event_id: string;
   device_id: string;
@@ -32,7 +25,16 @@ export type LocalAlert = {
   battery_percentage: number | null;
   rssi_dbm: number | null;
   snr_db: number | null;
-  delivery_state: DeviceTelemetry["delivery_state"];
+  delivery_state: "stored_locally" | "phone_seen" | "delivery_unknown";
+};
+
+export type LocalNetworkStatus = {
+  gateway_connected: boolean;
+  server_time: string;
+  latest_telemetry: LocalAlert | null;
+  connected_clients: number;
+  stored_alerts?: number;
+  note?: string;
 };
 
 export class OfflineNetworkClient {
@@ -57,23 +59,27 @@ export class OfflineNetworkClient {
     return this.request<LocalAlert[]>("/api/v1/alerts");
   }
 
-  connect(onMessage: (message: { type: string; alert?: LocalAlert; status?: LocalNetworkStatus }) => void, onState?: (connected: boolean) => void): () => void {
-    const url = new URL("/ws", this.baseUrl);
-    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-    this.socket = new WebSocket(url);
-    this.socket.addEventListener("open", () => onState?.(true));
-    this.socket.addEventListener("close", () => onState?.(false));
-    this.socket.addEventListener("error", () => onState?.(false));
-    this.socket.addEventListener("message", (event) => {
+  connect(
+    onMessage: (message: { type: string; alert?: LocalAlert; status?: LocalNetworkStatus }) => void,
+    onState?: (connected: boolean) => void,
+  ): () => void {
+    this.stream = new EventSource(new URL("/events", this.baseUrl));
+    this.stream.addEventListener("open", () => onState?.(true));
+    this.stream.addEventListener("error", () => onState?.(false));
+    this.stream.addEventListener("message", (event) => {
       try {
-        onMessage(JSON.parse(String(event.data)) as { type: string; alert?: LocalAlert; status?: LocalNetworkStatus });
+        onMessage(JSON.parse((event as MessageEvent<string>).data) as {
+          type: string;
+          alert?: LocalAlert;
+          status?: LocalNetworkStatus;
+        });
       } catch {
-        // Ignore malformed server messages; never interpret arbitrary data as an SOS.
+        // Ignore malformed messages; never interpret arbitrary data as an SOS.
       }
     });
     return () => {
-      this.socket?.close();
-      this.socket = null;
+      this.stream?.close();
+      this.stream = null;
     };
   }
 
@@ -84,17 +90,15 @@ export class OfflineNetworkClient {
 
   notifyLocalAlert(alert: LocalAlert): void {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
-    const title = "SURAKSHA emergency alert";
     const body = alert.gps_valid && alert.latitude !== null && alert.longitude !== null
       ? `SOS received from ${alert.device_id}. Location available.`
       : `SOS received from ${alert.device_id}. GPS location unavailable.`;
-    // This works while the PWA page is active. It is not a substitute for
-    // internet-backed Web Push when the browser has fully suspended the app.
-    new Notification(title, { body, tag: alert.event_id });
+    // A page notification is not guaranteed if the browser has suspended the PWA.
+    new Notification("SURAKSHA emergency alert", { body, tag: alert.event_id });
   }
 
   disconnect(): void {
-    this.socket?.close();
-    this.socket = null;
+    this.stream?.close();
+    this.stream = null;
   }
 }
