@@ -19,7 +19,7 @@ Gateway: ESP32 #2 + RA-02
                  v
 Local host: Raspberry Pi or laptop
   - TypeScript API
-  - SQLite event store
+  - append-only local JSONL event store
   - WebSocket event stream
   - PWA static-file hosting
                  |
@@ -37,7 +37,7 @@ The receiver ESP32 is a radio gateway, not a full application server. It should 
 - The watch-to-gateway LoRa link works without cellular service or internet, provided both radios are powered, compatible, configured for a legally permitted frequency, and within usable radio range.
 - The gateway-to-local-host link uses a private Wi-Fi LAN. It does not require an internet uplink.
 - Phones must join that same LAN to receive real-time updates.
-- The local host stores events locally in SQLite and broadcasts updates over WebSocket.
+- The initial local server stores events in an append-only JSONL file and broadcasts updates over Server-Sent Events (SSE). SQLite migration, deduplication, device enrollment, and phone acknowledgements remain future work.
 - The PWA caches its application shell and can show previously synchronized information while disconnected.
 - If a phone leaves local Wi-Fi coverage, it cannot receive new gateway events until it reconnects.
 - Internet push providers cannot be relied on in a fully offline deployment. Use an open PWA with WebSocket updates and browser notifications while connected. Background delivery while the PWA is closed is not guaranteed by a fully offline web platform.
