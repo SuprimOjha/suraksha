@@ -130,3 +130,5 @@
 .search-result:hover { border-color: var(--accent, #4778e8); }
 .search-result > span:nth-child(2) { display: grid; gap: 3px; flex: 1; }
 .search-result small { opacity: .68; }
+
+.suraksha-incident-map{width:100%;height:260px;min-height:220px;border:1px solid #e3e9e7;border-radius:10px;overflow:hidden;margin:12px 0}.maplibregl-ctrl-attrib{font-size:10px}

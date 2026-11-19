@@ -1,0 +1,29 @@
+# SURAKSHA username auth, GPS trail and LoRa relay deployment
+
+## Username-only accounts
+Netlify function `/.netlify/functions/register` creates a confirmed Supabase Auth identity using an internal non-deliverable identity (`<username>@users.suraksha.invalid`). The user never enters an email address and no confirmation email is sent. The frontend signs in using that internal identity after registration.
+
+Set Netlify environment variables:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`)
+- `SUPABASE_URL` (same project URL)
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side only; never use a VITE_ prefix)
+
+Run migration `20261121000000_watch_tracking.sql` after the existing cloud dashboard migration. Do not expose the service-role key in browser code. Username-only accounts do not have email-based password recovery; implement a separately verified recovery method before production.
+
+## Map
+The incident map uses MapLibre GL JS with OpenFreeMap's Bright style. It plots the first SOS GPS fix, later recorded GPS points, and the latest known location. GPS accuracy is shown as device-reported accuracy and must not be confused with basemap precision. OpenStreetMap contributors provide underlying map data; keep map attribution visible. OpenStreetMap's standard tile server is not a production bulk tile service.
+
+## Watch hardware (ESP32 DevKit V1)
+- SH1106 OLED: SDA GPIO21, SCL GPIO22, VCC 3.3V, GND GND; I2C address 0x3C.
+- NEO-6M: GPS TX → ESP32 GPIO16 (RX2), GPS RX → GPIO17 (TX2), common GND, suitable regulated supply.
+- SOS momentary switch: GPIO32 to GND (INPUT_PULLUP).
+- RA-02: 3.3V to 3V3, GND common, NSS GPIO5, SCK GPIO18, MOSI GPIO23, MISO GPIO19, RESET GPIO14, DIO0 GPIO2.
+
+## LoRa relay station (second ESP32 DevKit V1 + RA-02)
+Use the same RA-02 SPI pins and radio settings as the watch. Connect relay ESP32 to the computer by USB and run the existing Python device bridge on that computer. It forwards SOS JSON lines only when `SURAKSHA_CLOUD_API_URL` and `SURAKSHA_GATEWAY_TOKEN` are configured in the bridge environment.
+
+The firmware in this PR defines the radio packet format and USB serial output. The cloud endpoint must validate the gateway token and match `device_id` to an active row in `device_pairs` before inserting a watch SOS. Do not claim a successful emergency notification until the relay-to-cloud-to-Supabase path is tested end to end.
+
+## Map and safety limitations
+A GPS breadcrumb is a series of received fixes, not a guaranteed road route. It may contain gaps when GPS or LoRa is unavailable. The map displays the recorded track, not a guessed road route. The system is a prototype and does not call police or emergency services.
