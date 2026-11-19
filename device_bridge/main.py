@@ -105,10 +105,10 @@ class SerialBridge:
                     connection = self.serial
                 if not connection or not connection.is_open:
                     break
-                raw = connection.read_until(expected=b"\\n", size=1024)
+                raw = connection.read_until(expected=b"\n", size=1024)
                 if not raw:
                     continue
-                if len(raw) >= 1024 and not raw.endswith(b"\\n"):
+                if len(raw) >= 1024 and not raw.endswith(b"\n"):
                     self.last_error = "Ignored an oversized serial message."
                     continue
                 message = decode_message(raw)
