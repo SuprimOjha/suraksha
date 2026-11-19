@@ -14,6 +14,7 @@ export default function IncidentMap({ origin, current, trail = [] }: Props) {
   const trailRef = useRef(trail);
 
   useEffect(() => {
+    setWorkerUrl(workerUrl);
     if (!container.current || mapRef.current) return;
     const map = new maplibregl.Map({
       container: container.current,

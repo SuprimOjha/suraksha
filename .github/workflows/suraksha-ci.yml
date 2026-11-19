@@ -1,0 +1,23 @@
+name: SURAKSHA integration checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/username-sos-gps-integration]
+jobs:
+  web-and-bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install frontend dependencies
+        run: npm install
+      - name: Build frontend
+        run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check Python bridge syntax
+        run: python -m compileall -q device_bridge
