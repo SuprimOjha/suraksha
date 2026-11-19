@@ -130,7 +130,7 @@ class SerialBridge:
             return
         payload = {
             "device_id": message.get("device_id"),
-            "event": "sos",
+            "event": "sos" if message.get("type") in {"sos", "button"} else "heartbeat",
             "latitude": message.get("latitude"),
             "longitude": message.get("longitude"),
             "gps_valid": bool(message.get("gps_valid")),

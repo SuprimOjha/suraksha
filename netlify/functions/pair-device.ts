@@ -17,10 +17,15 @@ export default async (request: Request) => {
     const deviceId=typeof body.device_id==="string"?body.device_id.trim():"";
     const deviceName=typeof body.device_name==="string"?body.device_name.trim().slice(0,60):"SURAKSHA Watch";
     if(!/^[A-Za-z0-9_-]{3,48}$/.test(deviceId)) return new Response(JSON.stringify({error:"Invalid device ID"}),{status:400,headers});
+    const {data:existing,error:existingError}=await admin.from("device_pairs").select("user_id").eq("device_id",deviceId).maybeSingle();
+    if(existingError) throw existingError;
+    if(existing && existing.user_id!==user.id) return new Response(JSON.stringify({error:"This device is already paired to another account. Unpair it from that account first."}),{status:409,headers});
     const token=randomBytes(32).toString("hex");
     const tokenHash=createHash("sha256").update(token).digest("hex");
-    const {error}=await admin.from("device_pairs").upsert({user_id:user.id,device_id:deviceId,device_name:deviceName,token_hash:tokenHash,active:true},{onConflict:"device_id"});
-    if(error) throw error;
+    const write=existing
+      ? await admin.from("device_pairs").update({device_name:deviceName,token_hash:tokenHash,active:true}).eq("device_id",deviceId).eq("user_id",user.id)
+      : await admin.from("device_pairs").insert({user_id:user.id,device_id:deviceId,device_name:deviceName,token_hash:tokenHash,active:true});
+    if(write.error) throw write.error;
     return new Response(JSON.stringify({ok:true,device_id:deviceId,device_token:token,warning:"Copy this token now. It will not be shown again."}),{status:200,headers});
   } catch(e) { return new Response(JSON.stringify({error:e instanceof Error?e.message:"Pairing failed"}),{status:400,headers}); }
 };

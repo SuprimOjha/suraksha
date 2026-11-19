@@ -40,3 +40,53 @@ for insert to authenticated with check (user_id = auth.uid());
 do $$ begin
   alter publication supabase_realtime add table public.location_history;
 exception when duplicate_object then null; when undefined_object then null; end $$;
+
+-- Durable safe timers: expiry is evaluated by Supabase Cron even if the browser closes.
+create table if not exists public.safety_timers (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  expires_at timestamptz not null,
+  status text not null default 'active' check (status in ('active','checked_in','cancelled','expired')),
+  created_at timestamptz not null default now(),
+  resolved_at timestamptz
+);
+create index if not exists safety_timers_active_expiry_idx on public.safety_timers(expires_at) where status='active';
+alter table public.safety_timers enable row level security;
+drop policy if exists "users manage own safety timers" on public.safety_timers;
+create policy "users manage own safety timers" on public.safety_timers
+for all to authenticated using (user_id=auth.uid()) with check (user_id=auth.uid());
+
+create or replace function public.expire_suraksha_timers()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare expired_count integer;
+begin
+  with due as (
+    update public.safety_timers
+       set status='expired', resolved_at=now()
+     where status='active' and expires_at <= now()
+     returning id,user_id
+  ), inserted as (
+    insert into public.safety_events(user_id,event_type,message)
+    select user_id,'missed_checkin','Safety timer expired without check-in'
+    from due
+    returning id
+  )
+  select count(*) into expired_count from inserted;
+  return coalesce(expired_count,0);
+end;
+$$;
+
+-- Remove an older schedule with the same name before registering the current job.
+create extension if not exists pg_cron;
+do $$
+declare existing_job record;
+begin
+  for existing_job in select jobid from cron.job where jobname='suraksha-expire-timers' loop
+    perform cron.unschedule(existing_job.jobid);
+  end loop;
+  perform cron.schedule('suraksha-expire-timers','* * * * *','select public.expire_suraksha_timers();');
+end $$;
