@@ -70,6 +70,16 @@ export default function App() {
     const grouped: Record<string, TrackPoint[]> = {};
     for (const point of points ?? []) (grouped[point.user_id] ??= []).push(point);
     setTracks(grouped);
+    const { data: activeTimer } = await supabase.from("safety_timers").select("id,expires_at").eq("user_id", user.id).eq("status", "active").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (activeTimer) {
+      const secondsLeft = Math.max(0, Math.ceil((new Date(activeTimer.expires_at).getTime() - Date.now()) / 1000));
+      setActiveTimerId(activeTimer.id);
+      setRemaining(secondsLeft);
+      setTimerActive(secondsLeft > 0);
+    } else {
+      setActiveTimerId(null);
+      setTimerActive(false);
+    }
     setDeviceStatus("cloud-connected");
   }, [user]);
 
