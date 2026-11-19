@@ -11,9 +11,9 @@
   "theme_color": "#f5f7fa",
   "icons": [
     {
-      "src": "/suraksha.svg",
+      "src": "/Suraksha%202.0%20Safety%20Shield%20Logo%20(1).png",
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
