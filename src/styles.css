@@ -104,3 +104,29 @@
 .invite-row span{font-size:10px;color:#8290a2}
 .event-copy a{display:inline-block;margin-top:6px;color:#167b55;font-size:10px;font-weight:700;text-decoration:none}
 @media(max-width:760px){.auth-card{padding:25px 21px}.floating-alert{top:67px;right:12px}.network-pill{font-size:9px;padding:6px 8px}.duration-options{grid-template-columns:repeat(2,1fr)}}
+
+
+/* Trusted-circle username search */
+.search-results {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 14px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.search-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.search-result:hover { border-color: var(--accent, #4778e8); }
+.search-result > span:nth-child(2) { display: grid; gap: 3px; flex: 1; }
+.search-result small { opacity: .68; }
