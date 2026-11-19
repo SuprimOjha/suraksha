@@ -8,6 +8,8 @@ import json
 import os
 import threading
 import time
+import urllib.request
+import urllib.error
 from collections import deque
 from datetime import datetime, timezone
 from typing import Any
@@ -103,10 +105,10 @@ class SerialBridge:
                     connection = self.serial
                 if not connection or not connection.is_open:
                     break
-                raw = connection.read_until(expected=b"\\n", size=1024)
+                raw = connection.read_until(expected=b"\n", size=1024)
                 if not raw:
                     continue
-                if len(raw) >= 1024 and not raw.endswith(b"\\n"):
+                if len(raw) >= 1024 and not raw.endswith(b"\n"):
                     self.last_error = "Ignored an oversized serial message."
                     continue
                 message = decode_message(raw)
@@ -116,8 +118,12 @@ class SerialBridge:
                 self.last_message = message
                 self.last_seen = datetime.now(timezone.utc).isoformat()
                 self.last_error = None
-                if message.get("type") in {"sos", "button"}:
+                message_type = message.get("type")
+                if message_type in {"sos", "button"}:
                     self.events.append({"received_at": self.last_seen, **message})
+                    self._forward_cloud_event(message)
+                elif message_type == "heartbeat":
+                    self._forward_cloud_event(message)
             except (UnicodeDecodeError, json.JSONDecodeError):
                 self.last_error = "Ignored a non-JSON serial line."
             except (serial.SerialException, OSError) as exc:
@@ -131,6 +137,36 @@ class SerialBridge:
                         self.serial = None
                 break
             time.sleep(0.01)
+
+    def _forward_cloud_event(self, message: dict[str, Any]) -> None:
+        endpoint = os.getenv("SURAKSHA_CLOUD_EVENT_URL", "").strip()
+        token = os.getenv("SURAKSHA_DEVICE_TOKEN", "").strip()
+        if not endpoint or not token:
+            self.last_error = "Device event received locally; cloud forwarding is not configured."
+            return
+        message_type = message.get("type")
+        payload = {
+            "device_id": message.get("device_id"),
+            "event": "sos" if message_type in {"sos", "button"} else "heartbeat",
+            "latitude": message.get("latitude"),
+            "longitude": message.get("longitude"),
+            "gps_valid": bool(message.get("gps_valid")),
+            "gps_accuracy_m": message.get("gps_accuracy_m"),
+            "source": "lora_relay",
+            "sequence": message.get("seq"),
+        }
+        request = urllib.request.Request(
+            endpoint,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=8) as response:
+                if response.status < 200 or response.status >= 300:
+                    self.last_error = f"Cloud forwarding returned HTTP {response.status}."
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            self.last_error = f"Cloud forwarding failed: {exc}"
 
     def command(self, command: str) -> dict[str, Any]:
         with self.lock:
