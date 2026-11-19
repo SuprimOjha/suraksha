@@ -34,3 +34,16 @@ A GPS breadcrumb is a series of received fixes, not a guaranteed road route. It 
 3. Use device ID `SURAKSHA-WATCH-01`, then copy the one-time device token.
 4. On the relay computer set `SURAKSHA_CLOUD_EVENT_URL=https://YOUR_NETLIFY_DOMAIN/.netlify/functions/watch-event` and `SURAKSHA_DEVICE_TOKEN=<copied-token>` before starting the Python bridge.
 5. The relay ESP32 USB serial output is forwarded by the bridge to the authenticated Netlify function. Only the paired device ID + matching secret is accepted.
+
+## Start the relay USB bridge on Windows
+The relay ESP32 is attached to the computer by USB, so a small local bridge process is required; Netlify cannot directly access a PC COM port.
+
+From the repository root in PowerShell:
+```powershell
+python -m pip install -r device_bridge/requirements.txt
+$env:SURAKSHA_CLOUD_EVENT_URL = "https://YOUR_NETLIFY_DOMAIN/.netlify/functions/watch-event"
+$env:SURAKSHA_DEVICE_TOKEN = "PASTE_THE_ONE_TIME_DEVICE_TOKEN"
+cd device_bridge
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+Then open SURAKSHA → Device & GPS → ESP32 connection, select the relay ESP32 COM port and click Connect device. Keep this process running while the watch/relay is in use. The device token belongs only on this relay computer; never paste it into either ESP32 sketch or commit it to GitHub.
