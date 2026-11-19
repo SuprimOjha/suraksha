@@ -21,7 +21,7 @@ The incident map uses MapLibre GL JS with OpenFreeMap's Bright style. It plots t
 - RA-02: 3.3V to 3V3, GND common, NSS GPIO5, SCK GPIO18, MOSI GPIO23, MISO GPIO19, RESET GPIO14, DIO0 GPIO2.
 
 ## LoRa relay station (second ESP32 DevKit V1 + RA-02)
-Use the same RA-02 SPI pins and radio settings as the watch. Connect relay ESP32 to the computer by USB and run the existing Python device bridge on that computer. It forwards SOS JSON lines only when `SURAKSHA_CLOUD_API_URL` and `SURAKSHA_GATEWAY_TOKEN` are configured in the bridge environment.
+Use the same RA-02 SPI pins and radio settings as the watch. Connect relay ESP32 to the computer by USB and run the existing Python device bridge on that computer. The Python bridge forwards LoRa SOS and 30-second heartbeat/GPS messages when `SURAKSHA_CLOUD_EVENT_URL` and `SURAKSHA_DEVICE_TOKEN` are configured in the relay computer environment.
 
 The firmware in this PR defines the radio packet format and USB serial output. The cloud endpoint must validate the gateway token and match `device_id` to an active row in `device_pairs` before inserting a watch SOS. Do not claim a successful emergency notification until the relay-to-cloud-to-Supabase path is tested end to end.
 
