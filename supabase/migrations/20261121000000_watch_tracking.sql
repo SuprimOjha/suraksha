@@ -5,6 +5,7 @@ create table if not exists public.device_pairs (
   device_id text not null unique check (device_id ~ '^[A-Za-z0-9_-]{3,48}$'),
   device_name text not null default 'SURAKSHA Watch',
   active boolean not null default true,
+  token_hash text,
   created_at timestamptz not null default now(),
   last_seen_at timestamptz
 );

@@ -27,3 +27,10 @@ The firmware in this PR defines the radio packet format and USB serial output. T
 
 ## Map and safety limitations
 A GPS breadcrumb is a series of received fixes, not a guaranteed road route. It may contain gaps when GPS or LoRa is unavailable. The map displays the recorded track, not a guessed road route. The system is a prototype and does not call police or emergency services.
+
+## Pairing and relay forwarding
+1. Apply the migration first.
+2. Sign in to the website and open Device & GPS → Pair your SURAKSHA Watch.
+3. Use device ID `SURAKSHA-WATCH-01`, then copy the one-time device token.
+4. On the relay computer set `SURAKSHA_CLOUD_EVENT_URL=https://YOUR_NETLIFY_DOMAIN/.netlify/functions/watch-event` and `SURAKSHA_DEVICE_TOKEN=<copied-token>` before starting the Python bridge.
+5. The relay ESP32 USB serial output is forwarded by the bridge to the authenticated Netlify function. Only the paired device ID + matching secret is accepted.
