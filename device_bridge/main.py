@@ -118,19 +118,36 @@ class SerialBridge:
                 self.last_message = message
                 self.last_seen = datetime.now(timezone.utc).isoformat()
                 self.last_error = None
-                if message.get("type") in {"sos", "button"}:
+                message_type = message.get("type")
+                if message_type in {"sos", "button"}:
                     self.events.append({"received_at": self.last_seen, **message})
                     self._forward_cloud_event(message)
+                elif message_type == "heartbeat":
+                    self._forward_cloud_event(message)
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                self.last_error = "Ignored a non-JSON serial line."
+            except (serial.SerialException, OSError) as exc:
+                self.last_error = str(exc)
+                with self.lock:
+                    if self.serial is connection:
+                        try:
+                            self.serial.close()
+                        except (serial.SerialException, OSError):
+                            pass
+                        self.serial = None
+                break
+            time.sleep(0.01)
 
     def _forward_cloud_event(self, message: dict[str, Any]) -> None:
         endpoint = os.getenv("SURAKSHA_CLOUD_EVENT_URL", "").strip()
         token = os.getenv("SURAKSHA_DEVICE_TOKEN", "").strip()
         if not endpoint or not token:
-            self.last_error = "SOS received locally; cloud forwarding is not configured."
+            self.last_error = "Device event received locally; cloud forwarding is not configured."
             return
+        message_type = message.get("type")
         payload = {
             "device_id": message.get("device_id"),
-            "event": "sos" if message.get("type") in {"sos", "button"} else "heartbeat",
+            "event": "sos" if message_type in {"sos", "button"} else "heartbeat",
             "latitude": message.get("latitude"),
             "longitude": message.get("longitude"),
             "gps_valid": bool(message.get("gps_valid")),
@@ -150,20 +167,6 @@ class SerialBridge:
                     self.last_error = f"Cloud forwarding returned HTTP {response.status}."
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             self.last_error = f"Cloud forwarding failed: {exc}"
-
-            except (UnicodeDecodeError, json.JSONDecodeError):
-                self.last_error = "Ignored a non-JSON serial line."
-            except (serial.SerialException, OSError) as exc:
-                self.last_error = str(exc)
-                with self.lock:
-                    if self.serial is connection:
-                        try:
-                            self.serial.close()
-                        except (serial.SerialException, OSError):
-                            pass
-                        self.serial = None
-                break
-            time.sleep(0.01)
 
     def command(self, command: str) -> dict[str, Any]:
         with self.lock:
