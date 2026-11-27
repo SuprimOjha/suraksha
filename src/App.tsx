@@ -254,7 +254,7 @@ export default function App() {
   return <div className="app-shell">
     {mobileNav && <button className="sidebar-backdrop" aria-label="Close menu" onClick={() => setMobileNav(false)}/>}
     <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
-      <div className="brand"><img className="brand-logo" src="/Suraksha%202.0%20Safety%20Shield%20Logo%20(1).png" alt="SURAKSHA logo"/><div className="brand-copy"><strong>SURAKSHA</strong><span>PERSONAL SAFETY NETWORK</span></div></div>
+      <div className="brand"><img className="brand-logo" src="/Suraksha%202.0%20Safety%20Shield%20Logo%20(1).png" alt="SURAKSHA logo"/></div>
       <div className="workspace-label">SAFETY WORKSPACE</div><nav>{nav.map(item => { const Icon = item.icon; return <button key={item.id} className={`nav-item ${tab === item.id ? "active" : ""}`} onClick={() => { setTab(item.id); setMobileNav(false); }}><Icon size={17}/><span>{item.label}</span>{item.id === "circle" && <em>{acceptedCount}</em>}</button>; })}</nav>
       <div className="sidebar-spacer"/>
       <div className="sidebar-help"><div className="help-icon"><LifeBuoy size={18}/></div><strong>Cloud connected</strong><p>Your account and trusted-circle data sync through SURAKSHA cloud.</p></div>
