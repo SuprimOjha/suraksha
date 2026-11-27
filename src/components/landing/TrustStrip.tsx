@@ -1,0 +1,1 @@
+const points=["Wearable-first experience","Trusted-circle connections","GPS-enabled location sharing","LoRa relay architecture"];export default function TrustStrip(){return <div className="sl-trust-strip" aria-label="Platform highlights">{points.map((p,i)=><div key={p}><span>0{i+1}</span><b>{p}</b></div>)}</div>}
