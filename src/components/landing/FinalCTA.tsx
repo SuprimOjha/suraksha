@@ -1,0 +1,1 @@
+export default function FinalCTA(){return <section className="sl-final-cta"><div className="sl-section-kicker">YOUR NEXT STEP</div><h2>Make the connection<br/><em>before the moment.</em></h2><p>Set up your watch, connect your relay station and bring your trusted people into your circle.</p><a className="sl-button sl-button-light" href="/login">Enter SURAKSHA ↗</a></section>}
