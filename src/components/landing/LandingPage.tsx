@@ -21,7 +21,7 @@ const faqs = [
 ];
 
 function Brand() {
-  return <a className="sr-brand" href="#home" aria-label="SURAKSHA home"><span className="sr-brand-mark"><ShieldCheck size={22}/></span><span>SURAKSHA<span className="sr-brand-dot">.</span></span></a>;
+  return <a className="sr-brand" href="#home" aria-label="SURAKSHA 2.0 home"><img src="/Suraksha%202.0%20Safety%20Shield%20Logo%20(1).png" alt="SURAKSHA 2.0" /></a>;
 }
 
 export default function LandingPage() {
