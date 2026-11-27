@@ -21,7 +21,7 @@ export default function IncidentMap({ origin, current, trail = [] }: Props) {
       style: "https://tiles.openfreemap.org/styles/bright",
       center: origin,
       zoom: 15,
-      attributionControl: true,
+      attributionControl: {},
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), "top-right");
     map.on("load", () => {
