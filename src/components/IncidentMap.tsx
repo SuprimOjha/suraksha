@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
-import maplibregl, { setWorkerUrl } from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 type Coordinate = [number, number];
@@ -14,7 +13,6 @@ export default function IncidentMap({ origin, current, trail = [] }: Props) {
   const trailRef = useRef(trail);
 
   useEffect(() => {
-    setWorkerUrl(workerUrl);
     if (!container.current || mapRef.current) return;
     const map = new maplibregl.Map({
       container: container.current,
