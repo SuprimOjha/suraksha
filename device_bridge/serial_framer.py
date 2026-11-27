@@ -9,7 +9,7 @@ class SerialLineFramer:
   for byte in chunk:
    if byte==10:
     if not self.discard:
-     line=bytes(self.buffer).rstrip(b'\\r')
+     line=bytes(self.buffer).rstrip(b'\r')
      if line: lines.append(line)
     self.buffer.clear(); self.discard=False; continue
    if self.discard: continue
