@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_DEVICE_BRIDGE_URL ?? "http://127.0.0.1:8000";
+const API_BASE = (import.meta.env.VITE_DEVICE_BRIDGE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 
 export type SerialPort = { device: string; description: string };
 export type DeviceEvent = { received_at?: string; type?: string; trigger?: string; device_id?: string; uptime_ms?: number };
@@ -15,10 +15,21 @@ export type DeviceStatus = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...init?.headers },
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        `The SURAKSHA USB bridge is unreachable at ${API_BASE}. If you are using the hosted website, the bridge must be running on this same computer and must allow your website origin in SURAKSHA_ALLOWED_ORIGINS. Set VITE_DEVICE_BRIDGE_URL if your bridge uses a different address. Cloud dashboard features do not require the USB bridge.`
+      );
+    }
+    throw error;
+  }
+
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     const detail = body?.detail;
