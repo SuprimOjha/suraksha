@@ -1,90 +1,306 @@
-# SURAKSHA
+<p align="center">
+  <img src="public/Suraksha 2.0 Safety Shield Logo (1).png" alt="SURAKSHA 2.0 logo" width="190" />
+</p>
 
-**Your safety. Your signal. Your network.**
+<h1 align="center">SURAKSHA 2.0</h1>
 
-SURAKSHA is a student-built, hardware-assisted personal safety project being developed for women, girls, and other people who may need a discreet way to ask trusted people for help in Nepal and India.
+<p align="center"><strong>Your safety. Your signal. Your network.</strong></p>
 
-It is designed as an approachable learning and innovation project: students can explore frontend development, Python APIs, ESP32 electronics, GPS, cellular communication, privacy, and real-world product design while building something with a meaningful social purpose.
+<p align="center">
+  A student-built, hardware-assisted personal safety platform exploring trusted-circle alerts, browser-based location sharing, safe check-ins, and an optional ESP32 + LoRa wearable connection.
+</p>
 
-> **Safety notice:** SURAKSHA is a prototype, not a certified emergency device or emergency-response service. The current software demo does not contact police, emergency services, or real contacts. Do not rely on it for personal protection.
+<p align="center">
+  <a href="https://suraksha-sss.netlify.app/">Open the SURAKSHA website</a>
+</p>
 
-## Who this project is for
+> **Important safety notice:** SURAKSHA is a developing student prototype, not a certified emergency device or emergency-response service. It does not contact police, ambulance services, or emergency operators. Software events and device packets are not proof that help has been dispatched. Do not rely on SURAKSHA as your only way to seek help.
 
-- Students and beginner makers learning software, electronics, IoT, and responsible product development.
-- School and college innovation clubs exploring practical safety technology.
-- Mentors and contributors who want to help test and improve a student-led prototype.
-- Communities interested in consent-based personal safety tools.
+---
 
-You do not need to be an expert to contribute. Start with the documentation, try the web demo, and choose a small, clearly scoped improvement.
+## Contents
 
-## What is being built
+- [What is SURAKSHA?](#what-is-suraksha)
+- [Use the website without a watch](#use-the-website-without-a-watch)
+- [Website features](#website-features)
+- [Optional watch and LoRa relay setup](#optional-watch-and-lora-relay-setup)
+- [How the watch connection is intended to work](#how-the-watch-connection-is-intended-to-work)
+- [Pairing a watch to an account](#pairing-a-watch-to-an-account)
+- [Hardware and software requirements](#hardware-and-software-requirements)
+- [Current implementation status](#current-implementation-status)
+- [Technology stack](#technology-stack)
+- [Run the project locally](#run-the-project-locally)
+- [Configuration and secrets](#configuration-and-secrets)
+- [Safety, privacy and responsible testing](#safety-privacy-and-responsible-testing)
+- [Contributing](#contributing)
+- [License](#license)
 
-- A mobile-first safety dashboard with a clearly labelled SOS demonstration.
-- Trusted-circle contact management.
-- Journey mode with a check-in countdown and missed-check-in simulation.
-- A local TypeScript API and event stream for an ESP32 LoRa gateway (new foundation; hardware integration pending).\n- An installable PWA shell with offline app caching.\n- A draft LoRa packet protocol with acknowledgements, replay protection, and telemetry fields.\n- A Python USB-serial bridge retained for the earlier bench-test path.
-- An ESP32 firmware example for button events and device telemetry.
-- A future location panel for GPS integration.
-- Hardware and API documentation for future cellular and optional LoRa experiments.
+## What is SURAKSHA?
 
-## Current status
+SURAKSHA is a personal-safety technology project being developed in Nepal. It combines a web application with an optional wearable concept and a trusted circle chosen by each account holder.
 
-**Student prototype — in progress.** The dashboard and local demo flows are implemented. The Python bridge and ESP32 integration are being developed as separate, reviewable steps. Hardware-dependent features must remain labelled as unavailable until tested with real components.
+The platform is designed around two ways to participate:
 
-## Architecture
+1. **Website-only:** Create an account and use the web dashboard from a phone, tablet or computer. A physical watch and LoRa relay are not required for the website's account, trusted-circle, browser-location and check-in demonstrations.
+2. **Optional hardware:** Pair a compatible SURAKSHA watch and, when the hardware integration is ready, use an ESP32/LoRa relay path to forward watch events to the cloud.
+
+You can explore the website without purchasing, assembling or connecting any hardware.
+
+## Use the website without a watch
+
+The website is intended to be useful as a standalone web experience. You only need a supported browser and an internet connection to sign in to the hosted application.
+
+### Getting started
+
+1. Open [suraksha-sss.netlify.app](https://suraksha-sss.netlify.app/).
+2. Choose **Sign in** and create an account with your display name, a unique username and a password.
+3. Sign in to open your personal dashboard.
+4. Open the **Trusted Circle** area and search for someone by their SURAKSHA username.
+5. Send an invitation. The other person must have an account and accept the invitation before they become an accepted trusted contact.
+6. If you want to share your phone's location, enable location sharing and grant the browser's location permission.
+7. Explore the dashboard, alerts and safe-timer features. You can use the website's SOS demonstration without owning a SURAKSHA watch.
+
+### What works without the watch?
+
+| Website capability | Watch required? | Notes |
+|---|---:|---|
+| Create an account and sign in | No | Uses the hosted account service. |
+| Set up a trusted circle | No | Invitees need their own accounts and must accept. |
+| Send an SOS from the website | No | Records a website-originated SOS event in the account data. It is not an emergency-service call. |
+| Share phone/browser location | No | Optional; uses the browser's geolocation permission and the phone's location provider. |
+| View shared trusted-circle locations | No | Only where a trusted contact has opted in and location data is available. |
+| Start and complete a safe timer | No | A check-in workflow in the app; do not treat it as a guaranteed emergency alarm. |
+| Receive in-app trusted-circle updates | No | Depends on internet access, account permissions and the hosted service. |
+| Receive an SOS from a physical watch | Yes | Requires a paired device and a working, tested hardware-to-cloud transport path. |
+
+### Website SOS versus watch SOS
+
+- **Website SOS:** You activate the SOS from the signed-in website. The app attempts to obtain your browser location, records the event in the cloud database and refreshes the dashboard. Location may be unavailable if permission is denied or the device cannot obtain a fix.
+- **Watch SOS:** The physical watch creates a device event. The event must travel through a compatible relay/gateway and reach the authenticated watch-event endpoint before it can be recorded for the account.
+
+Neither action contacts police, ambulance services or an emergency operator in the current prototype.
+
+### Browser location sharing
+
+The website can use the phone's own GPS/location provider through the browser. This is separate from the NEO-6M GPS module in the watch.
+
+- Location sharing is opt-in and requires browser permission.
+- Keep the website open while testing live browser location.
+- A browser location fix can be inaccurate or unavailable, especially indoors.
+- Stop sharing when you no longer want your location updated.
+- Do not assume background tracking continues after the browser is closed or suspended.
+
+## Website features
+
+- **Account access:** Username-based registration and sign-in.
+- **Overview dashboard:** A central place to review your account's safety activity.
+- **Trusted Circle:** Search for users, send invitations and accept incoming invitations.
+- **Website SOS demonstration:** Record an SOS event from the website without a wearable.
+- **Browser location sharing:** Share the location supplied by your phone or computer browser, with permission.
+- **Safe timer:** Start a check-in timer and mark yourself safe.
+- **Alerts and history:** Review events and location information available to your account.
+- **Device area:** Pairing controls and hardware connection status for development/testing.
+
+The exact availability of each capability depends on the deployed version, service configuration, browser permissions and backend status.
+
+## Optional watch and LoRa relay setup
+
+The wearable is an optional hardware extension. It is not necessary to create an account or use the website.
+
+The planned hardware path uses these main components:
+
+| Component | Role |
+|---|---|
+| SURAKSHA watch ESP32 | Reads the physical SOS input and coordinates watch-side modules. |
+| NEO-6M GPS receiver | Provides coordinates when it has a valid satellite fix. |
+| SX1278 / Ra-02 LoRa radio | Sends watch packets over a local radio link. |
+| Relay ESP32 + Ra-02 | Receives compatible LoRa packets and forwards them to the relay-side host/gateway. |
+| Relay computer or gateway | Runs the forwarding service, validates/parses the received packet and sends the authenticated event to the cloud endpoint. |
+| SURAKSHA web app and cloud | Associates accepted events with the paired account and stores available event/location data. |
+
+**Important:** The LoRa radio link is not an internet connection. A LoRa relay must be within radio range, use compatible settings and have a separate network path (for example, an internet-connected relay computer) to reach the cloud.
+
+### How the watch connection is intended to work
+
+The intended end-to-end path is:
 
 ```text
-SURAKSHA web frontend (React + TypeScript)
-              |
-        HTTP / JSON API
-              |
-    Python FastAPI device bridge
-              |
-       USB serial / JSON lines
-              |
-       ESP32 + SOS button
-              |
-    Future GPS / GSM / vibration
+SURAKSHA WATCH
+ESP32 + SOS button + GPS + Ra-02
+          |
+          | Local LoRa radio packet
+          v
+LORA RELAY STATION
+ESP32 + Ra-02 receiver
+          |
+          | Serial / local gateway hand-off
+          v
+RELAY COMPUTER / GATEWAY
+Packet parser + device credential
+          |
+          | HTTPS POST + device token
+          v
+SURAKSHA WATCH-EVENT ENDPOINT
+/.netlify/functions/watch-event
+          |
+          v
+SUPABASE
+Device pairing + safety event + GPS records
+          |
+          v
+SURAKSHA WEB DASHBOARD
+Account activity and trusted-circle views
 ```
 
-The first integration is intended for local development over USB serial. It is not an internet-connected emergency dispatch system. LoRa requires deployed relay/gateway infrastructure; GPS may not work indoors; cellular service depends on local operator coverage and compatible hardware.
+In more detail:
 
-## Technology
+1. The watch reads an intentional SOS button event and, if available, a valid GPS fix.
+2. The watch transmits a compact packet over LoRa.
+3. A compatible relay station receives the packet. Both radios must use matching, legally permitted frequency and radio parameters.
+4. The relay-side gateway passes the packet to a host process. That process must parse the packet and associate it with the correct paired device.
+5. The gateway sends an HTTPS request to `/.netlify/functions/watch-event`, including the device ID, event type, available GPS fields and the private device token in the Authorization bearer header.
+6. The endpoint checks the stored device-token hash and pairing status before accepting the event.
+7. Accepted events and valid GPS coordinates are written to the relevant Supabase tables. The signed-in website can then display the account's available activity.
 
-- Frontend: React, TypeScript, Vite.
-- Device bridge: Python, FastAPI, pyserial.
-- Firmware: ESP32 Arduino framework and ArduinoJson.
-- Prototype data: local browser storage and explicitly labelled simulated events.
-- Future hardware: GPS receiver, cellular modem, vibration motor, optional IMU/LoRa.
+### Pairing a watch to an account
 
-## Run the frontend
+The current dashboard includes a **Pair your SURAKSHA Watch** control.
+
+1. Create an account and sign in.
+2. Open the Device area of the dashboard.
+3. Enter the device ID that the gateway/firmware will use. It must match exactly.
+4. Select **Pair device**.
+5. Copy the generated device token immediately. It is displayed only once.
+6. Store the token securely in the relay computer's environment as `SURAKSHA_DEVICE_TOKEN`.
+7. Configure the relay gateway to use that token when it sends events to the watch-event endpoint.
+
+**Never commit the device token to GitHub, put it in a public README, expose it in frontend code, or share it in screenshots.** If a token is lost or exposed, rotate/re-pair the device and update the gateway configuration.
+
+The device endpoint currently accepts these event types:
+
+- `sos` — a paired device SOS event.
+- `heartbeat` — a device heartbeat / presence event.
+
+A GPS fix can be included with `gps_valid: true`, `latitude`, `longitude` and optional `gps_accuracy_m`. Coordinates are validated before they are stored.
+
+### LoRa and relay configuration checklist
+
+Before attempting a hardware test:
+
+- Confirm the exact watch and relay board revisions.
+- Confirm both Ra-02 modules are wired correctly and powered at the module's required 3.3 V level.
+- Attach suitable antennas before transmitting.
+- Configure both radios with matching frequency, bandwidth, spreading factor, coding rate, sync word and packet format.
+- Confirm the selected frequency and transmit settings comply with local radio regulations.
+- Ensure the relay has a stable power source and the gateway has internet access for cloud forwarding.
+- Confirm the relay parser preserves the device ID, event type and GPS validity fields.
+- Configure the device token only on the trusted relay-side host.
+- Test with a non-emergency test account and verify the event timestamp and coordinates in the dashboard.
+
+Do not assume the watch is connected just because it powers on or the relay receives a radio packet. Verify that a fresh authenticated event is accepted by the cloud endpoint.
+
+## Current implementation status
+
+SURAKSHA contains several distinct development paths. They should not be confused with one another:
+
+| Area | Current state |
+|---|---|
+| Public website and responsive frontend | Implemented; hosted deployment depends on Netlify build/configuration. |
+| Supabase account and trusted-circle data model | Implemented in the project; requires correctly configured Supabase and Netlify environment variables. |
+| Website-originated SOS event | Implemented as a cloud database event; not an emergency-service dispatch. |
+| Browser geolocation sharing | Implemented with browser permission; this is phone/browser location, not watch GPS. |
+| Safe timer workflow | Implemented in the web app/database; background reliability and end-to-end notification delivery must not be assumed. |
+| Device pairing endpoint | Implemented; generates a one-time device token and stores its hash. |
+| Authenticated watch-event endpoint | Implemented for authenticated `sos` and `heartbeat` requests. |
+| Watch-to-relay LoRa radio transmission | Requires compatible firmware and real-hardware validation. |
+| Relay-to-cloud forwarding process | Must be completed and tested as an integrated gateway path; do not assume the local USB serial bridge automatically forwards LoRa packets to the cloud. |
+| End-to-end watch GPS/SOS delivery | Not certified or proven until tested with the actual watch, relay, gateway, cloud and receiving accounts. |
+
+The repository also contains a local USB-serial development bridge. It is a separate bench-testing path for an ESP32 connected to a computer over USB. Its local event display is not, by itself, the LoRa relay-to-cloud integration.
+
+## Technology stack
+
+- **Frontend:** React, TypeScript, Vite, CSS.
+- **Backend services:** Netlify Functions.
+- **Authentication and database:** Supabase Auth and PostgreSQL.
+- **Hardware development:** ESP32 Arduino framework, SX1278 / Ra-02 LoRa, NEO-6M GPS.
+- **Local bench bridge:** Python, FastAPI and pyserial.
+- **Maps:** MapLibre-based map interface and map data providers.
+
+## Run the project locally
 
 Requirements: Node.js 20 or newer and npm.
 
 ```bash
+git clone https://github.com/SuprimOjha/suraksha.git
+cd suraksha
 npm install
 npm run dev
 ```
 
 Open the local URL printed by Vite.
 
-## Run the ESP32 bridge
+The frontend requires the public Supabase URL and publishable/anon key. Netlify Functions that perform privileged operations also require server-side secrets. See [Configuration and secrets](#configuration-and-secrets).
 
-See [ESP32 setup guide](docs/ESP32_SETUP.md) for wiring, firmware upload, serial configuration, and frontend connection instructions.
+### Run the local USB-serial bridge
 
-The bridge is designed for local testing. Do not expose it to the public internet or use it to deliver real emergency alerts without authentication, security review, and end-to-end testing.
+The local bridge is intended for development with a USB-connected ESP32. It is not the same as a production LoRa relay gateway.
+
+Windows PowerShell:
+
+```powershell
+cd device_bridge
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Check `http://127.0.0.1:8000/health`. Keep the bridge bound to localhost. Do not expose this unauthenticated development service to the public internet.
+
+See [docs/ESP32_SETUP.md](docs/ESP32_SETUP.md) for the USB bench setup.
+
+## Configuration and secrets
+
+Configure environment variables in the appropriate local environment or Netlify site settings.
+
+### Frontend build variables
+
+- `VITE_SUPABASE_URL` — Supabase project URL.
+- `VITE_SUPABASE_PUBLISHABLE_KEY` — Supabase publishable key (or the legacy `VITE_SUPABASE_ANON_KEY`).
+
+These values are used by the browser client. Never put a service-role key in a `VITE_` variable.
+
+### Server-only variables
+
+- `SUPABASE_URL` — Supabase project URL for Netlify Functions.
+- `SUPABASE_SERVICE_ROLE_KEY` — Supabase service-role secret, used only by trusted server-side functions.
+
+Never commit server secrets, device tokens, passwords, personal phone numbers or GPS traces. If a secret is accidentally exposed, rotate it immediately.
+
+## Safety, privacy and responsible testing
+
+1. SURAKSHA is a prototype, not a certified personal safety or emergency-response service.
+2. Never claim an alert was delivered unless a real delivery acknowledgement confirms it.
+3. Distinguish browser GPS, watch GPS, simulated data and unavailable location.
+4. Ask for clear permission before sharing location; stop sharing when it is no longer needed.
+5. Invite only people who have agreed to be in your trusted circle.
+6. Do not infer assault or danger from motion alone.
+7. Minimize stored location data and protect credentials.
+8. Test false alarms, radio loss, internet loss, low battery, GPS failure and duplicate packets.
+9. Use test accounts and test devices only. Do not test with real emergency recipients.
+10. In an actual emergency, contact local emergency services directly.
 
 ## Repository structure
 
 ```text
 src/
   components/
-  data/
   services/
-  types/
+  lib/
   App.tsx
-  main.tsx
-  styles.css
+netlify/
+  functions/
 device_bridge/
   main.py
   protocol.py
@@ -98,62 +314,22 @@ docs/
   HARDWARE.md
   SAFETY_AND_PRIVACY.md
   TEST_PLAN.md
+supabase/
+  migrations/
+public/
+  Suraksha 2.0 Safety Shield Logo (1).png
 ```
-
-## Development principles
-
-1. Never claim an alert was delivered unless a real delivery receipt confirms it.
-2. Distinguish simulated location from a real GPS fix.
-3. Do not infer assault from motion. Motion patterns can only prompt a user check-in.
-4. Make tracking explicit, consent-based, and user-controlled.
-5. Minimize stored location data and protect contact information.
-6. Treat emergency numbers and integrations as country- and region-specific.
-7. Test false alarms, network loss, low battery, and failed delivery before any field pilot.
-8. Keep beginner contributions small, documented, and safe to test.
-
-## Roadmap
-
-- [x] Build responsive safety dashboard and simulated SOS flow.
-- [x] Add trusted-contact and journey-mode interactions.
-- [x] Document hardware, API, safety, and test boundaries.
-- [ ] Complete and test the local Python-to-ESP32 serial bridge.
-- [ ] Integrate verified device telemetry into the frontend.
-- [ ] Add GPS and bench-test location quality.
-- [ ] Evaluate cellular alert delivery with consent and test recipients.
-- [ ] Conduct a consent-based pilot with clear limitations.
 
 ## Contributing
 
-Students and first-time contributors are welcome. Please read the documentation before changing device or alert behaviour. Use test devices and test recipients only. Never commit personal phone numbers, API keys, GPS traces, or other sensitive information.
+Students, makers and first-time contributors are welcome.
+
+- Read the relevant documentation before changing hardware or alert behaviour.
+- Keep changes focused and explain what was tested.
+- Use test devices, test accounts and test recipients.
+- Never commit secrets, private location histories or personal contact details.
+- Be precise about what is implemented, simulated, unavailable or awaiting hardware validation.
 
 ## License
 
-No license has been selected yet. All rights remain with the repository owner until a license is added.
-
-
-## Account-based trusted circle demo
-
-The current development branch adds a local account flow:
-
-1. Register two accounts from two phones/browsers using different usernames.
-2. Sign in to each account on the same local SURAKSHA server.
-3. From the first account, invite the second by username.
-4. Accept the invitation from the second account.
-5. Enable browser notifications on the receiving phone.
-6. Send a test SOS from the first account and observe the in-app floating alert and browser notification on the second account.
-
-The TypeScript server stores account records, password hashes, trusted-circle invitations, and alerts in local JSON files under `./data`. Passwords are hashed with Node.js scrypt. Sessions use HttpOnly cookies, held in server memory (so users must sign in again after a server restart). This is a local demonstration implementation, not a production identity system.
-
-### Live GPS and safe timer
-
-- Browser GPS sharing is opt-in and requires location permission.
-- A phone shares its browser-provided coordinates with accepted trusted contacts while the sharing toggle is enabled.
-- Safe timer options: 1 minute, 2 minutes, 5 minutes, and 1 hour.
-- If the timer expires while the app remains running, the server sends a missed-check-in event to connected trusted-circle clients.
-- A timer running only in the browser is not a reliable background alarm if the app is closed, suspended, or the phone loses power. A production timer needs server-side scheduling and a reachable always-on host.
-
-### Notification limitations in offline mode
-
-The app uses a local Server-Sent Events connection and foreground browser notifications. Phones must stay connected to the same Wi-Fi LAN and local server. A foreground floating alert is shown inside the app. Background notification delivery after the PWA is closed is not guaranteed without a supported push delivery service; a completely internet-free network cannot rely on remote push providers. Browser notification permission must be granted on each phone.
-
-The live GPS shown here is the phone browser's GPS/location provider, not yet the watch's NEO-6M GPS. The LoRa gateway firmware still needs to forward watch events to the local API before watch SOS can appear in the account-based trusted circle.
+No open-source license has been selected yet. All rights remain with the repository owner until a license is added.
