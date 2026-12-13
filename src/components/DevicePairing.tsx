@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2, Copy, Link2, ShieldCheck, WifiOff } from "lucide-react";
+import { CheckCircle2, Copy, ShieldCheck } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { deviceClient } from "../services/deviceClient";
 
