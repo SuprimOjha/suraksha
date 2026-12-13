@@ -27,7 +27,7 @@ ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
         "SURAKSHA_ALLOWED_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
+        "https://suraksha-sss.netlify.app,http://localhost:5173,http://127.0.0.1:5173",
     ).split(",")
     if origin.strip()
 ]
@@ -143,7 +143,10 @@ class SerialBridge:
             time.sleep(0.01)
 
     def _forward_cloud_event(self, message: dict[str, Any]) -> None:
-        endpoint = os.getenv("SURAKSHA_CLOUD_EVENT_URL", "").strip()
+        endpoint = os.getenv(
+            "SURAKSHA_CLOUD_EVENT_URL",
+            "https://suraksha-sss.netlify.app/.netlify/functions/watch-event",
+        ).strip()
         token = os.getenv("SURAKSHA_DEVICE_TOKEN", "").strip()
         if not endpoint or not token:
             self.last_error = "Device event received locally; cloud forwarding is not configured."
