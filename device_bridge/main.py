@@ -1,4 +1,4 @@
-"""Local USB-serial bridge between the SURAKSHA web app and an ESP32.
+""""Local USB-serial bridge between the SURAKSHA web app and an ESP32.
 
 Run locally only. This service is intentionally not an emergency dispatch service.
 """
@@ -32,14 +32,23 @@ ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
-app = FastAPI(title=APP_NAME, version="0.1.0")
+app = FastAPI(title=APP_NAME, version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in ALLOWED_ORIGINS if origin.strip()],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
+
+
+@app.middleware("http")
+async def allow_local_network_preflight(request, call_next):
+    """Permit browser Private Network Access preflights from explicitly allowed origins."""
+    response = await call_next(request)
+    if request.headers.get("access-control-request-private-network") == "true":
+        response.headers["Access-Control-Allow-Private-Network"] = "true"
+    return response
 
 
 class ConnectRequest(BaseModel):
@@ -48,6 +57,10 @@ class ConnectRequest(BaseModel):
 
 class CommandRequest(BaseModel):
     command: str = Field(pattern="^ping$")
+
+
+class PairTokenRequest(BaseModel):
+    token: str = Field(min_length=24, max_length=512)
 
 
 class SerialBridge:
@@ -60,9 +73,16 @@ class SerialBridge:
         self.last_seen: str | None = None
         self.last_error: str | None = None
         self.events: deque[dict[str, Any]] = deque(maxlen=30)
+        # The hosted pairing page can hand the freshly generated token to this
+        # local process. It stays in memory and is never written to firmware/Git.
+        self.device_token = os.getenv("SURAKSHA_DEVICE_TOKEN", "").strip()
 
     def ports(self) -> list[dict[str, str]]:
         return [{"device": p.device, "description": p.description} for p in list_ports.comports()]
+
+    def set_device_token(self, token: str) -> dict[str, bool]:
+        self.device_token = token.strip()
+        return {"configured": bool(self.device_token)}
 
     def connect(self, requested_port: str | None) -> dict[str, Any]:
         with self.lock:
@@ -104,15 +124,16 @@ class SerialBridge:
 
     def _read_loop(self) -> None:
         while not self.stop_event.is_set():
+            connection = None
             try:
                 with self.lock:
                     connection = self.serial
                 if not connection or not connection.is_open:
                     break
-                raw = connection.read_until(expected=b"\n", size=1024)
+                raw = connection.read_until(expected=b"\\n", size=1024)
                 if not raw:
                     continue
-                if len(raw) >= 1024 and not raw.endswith(b"\n"):
+                if len(raw) >= 1024 and not raw.endswith(b"\\n"):
                     self.last_error = "Ignored an oversized serial message."
                     continue
                 message = decode_message(raw)
@@ -133,7 +154,7 @@ class SerialBridge:
             except (serial.SerialException, OSError) as exc:
                 self.last_error = str(exc)
                 with self.lock:
-                    if self.serial is connection:
+                    if self.serial is connection and self.serial:
                         try:
                             self.serial.close()
                         except (serial.SerialException, OSError):
@@ -147,9 +168,9 @@ class SerialBridge:
             "SURAKSHA_CLOUD_EVENT_URL",
             "https://suraksha-sss.netlify.app/.netlify/functions/watch-event",
         ).strip()
-        token = os.getenv("SURAKSHA_DEVICE_TOKEN", "").strip()
+        token = self.device_token or os.getenv("SURAKSHA_DEVICE_TOKEN", "").strip()
         if not endpoint or not token:
-            self.last_error = "Device event received locally; cloud forwarding is not configured."
+            self.last_error = "Device event received locally; pair the watch from the website to configure cloud forwarding."
             return
         message_type = message.get("type")
         payload = {
@@ -179,7 +200,7 @@ class SerialBridge:
         with self.lock:
             if not self.serial or not self.serial.is_open:
                 raise HTTPException(status_code=409, detail="ESP32 is not connected.")
-            payload = json.dumps({"type": "command", "command": command}) + "\n"
+            payload = json.dumps({"type": "command", "command": command}) + "\\n"
             try:
                 self.serial.write(payload.encode("utf-8"))
                 self.serial.flush()
@@ -202,6 +223,7 @@ class SerialBridge:
             "last_error": self.last_error,
             "available_ports": self.ports(),
             "recent_events": list(self.events),
+            "token_configured": bool(self.device_token or os.getenv("SURAKSHA_DEVICE_TOKEN", "").strip()),
         }
 
 
@@ -216,6 +238,11 @@ def health() -> dict[str, str]:
 @app.get("/api/device/status")
 def device_status() -> dict[str, Any]:
     return bridge.status()
+
+
+@app.post("/api/device/pair-token")
+def device_pair_token(request: PairTokenRequest) -> dict[str, bool]:
+    return bridge.set_device_token(request.token)
 
 
 @app.post("/api/device/connect")
