@@ -55,7 +55,7 @@ export default function DeviceConnection() {
   return <section className="device-connection-layout">
     <div className="panel device-connection-card">
       <div className="panel-heading">
-        <div><div className="eyebrow">LOCAL HARDWARE LINK</div><h2>ESP32 connection</h2><p>Connect your development board over USB serial.</p></div>
+        <div><div className="eyebrow">LOCAL USB RELAY LINK</div><h2>ESP32 connection</h2><p>The hosted SURAKSHA website connects to the relay ESP32 through the USB bridge running on this same computer.</p></div>
         <StatusPill tone={status?.connected ? "good" : "warn"}>{status?.connected ? (status.telemetry_stale ? "Telemetry stale" : "Connected") : "Disconnected"}</StatusPill>
       </div>
       <div className="device-connection-state">
@@ -86,7 +86,7 @@ export default function DeviceConnection() {
     <div className="panel device-events-card">
       <div className="panel-heading"><div><h2>Hardware events</h2><p>Events received by this local bridge.</p></div><StatusPill>{recentEvents.length} received</StatusPill></div>
       {recentEvents.length ? <div className="device-event-list">{recentEvents.slice().reverse().map((event, index) => <div className="device-event-row" key={`${event.received_at ?? "event"}-${index}`}><div className="device-event-symbol"><Activity size={16}/></div><div><strong>{event.type === "sos" ? "Physical SOS button pressed" : "Hardware event"}</strong><span>{event.device_id ?? "Unknown device"} · {event.trigger ?? "Serial event"}</span></div><time>{event.received_at ? new Date(event.received_at).toLocaleTimeString() : "Just now"}</time></div>)}</div> : <div className="empty-state"><Radio size={25}/><strong>No hardware events yet</strong><span>Press the ESP32 button after connecting the board.</span></div>}
-      <p className="device-bridge-note">Local USB prototype only. A serial SOS event is not an SMS, emergency call, or confirmed alert delivery.</p>
+      <p className="device-bridge-note">This panel reports the local USB link only. Cloud delivery also requires a paired device token and a working relay-to-Netlify connection. A received packet is not proof that a trusted contact has been notified.</p>
     </div>
   </section>;
 }
