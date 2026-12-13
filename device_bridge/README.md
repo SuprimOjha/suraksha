@@ -1,45 +1,69 @@
 # Local ESP32 bridge
 
-A small FastAPI service that exposes a local HTTP API to the React frontend and forwards JSON-line messages over USB serial.
+A small FastAPI service that exposes a local HTTP API to the SURAKSHA web app and forwards JSON-line messages over USB serial.
 
 ## Setup
+
+From the repository root, install frontend dependencies:
+
+```powershell
+npm install
+```
+
+Install and start the local USB bridge:
 
 ```powershell
 cd device_bridge
 py -m venv .venv
 .venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
-uvicorn main:app --reload --host 127.0.0.1 --port 8000
+uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/health`. Keep the host bound to localhost. The production website origin `https://suraksha-sss.netlify.app` and local Vite development origins are allowed by default. When you use the hosted website, open it on the same computer that runs this bridge and has the relay ESP32 connected by USB.
+Keep the bridge bound to loopback. Do not expose this unauthenticated local hardware-control API to the public internet.
 
-## Production account pairing and cloud forwarding
+## Pair from either website URL
 
-1. Open [SURAKSHA](https://suraksha-sss.netlify.app/) and sign in.
+The same pairing flow works from the local Vite website and the production website:
+
+- Local development: `http://localhost:5173`
+- Production: [https://suraksha-sss.netlify.app/](https://suraksha-sss.netlify.app/)
+
+For production pairing, open the production URL on the **same computer** that has the relay ESP32 connected by USB, and start the local bridge first. The browser may ask permission to access devices on your local network; allow it for SURAKSHA.
+
+1. Sign in to SURAKSHA.
 2. Open Device & GPS → Pair your SURAKSHA Watch.
-3. Pair device ID `SURAKSHA-WATCH-01` and copy the one-time token.
-4. Set the token in the relay computer's PowerShell session before starting the bridge:
+3. Enter the device ID configured in the watch/relay firmware (default UI value: `SURAKSHA-WATCH-01`).
+4. Select **Pair device**.
+5. The hosted pairing function creates the account pairing. The page then sends the newly generated token directly to the local bridge at `http://127.0.0.1:8000`.
+6. If the bridge is not running or the browser blocks local access, account pairing still succeeds. The one-time token is displayed so you can configure it manually in the bridge process:
 
    ```powershell
    $env:SURAKSHA_DEVICE_TOKEN = "PASTE_THE_ONE_TIME_DEVICE_TOKEN"
    ```
 
-5. The bridge sends accepted watch packets to the production endpoint by default:
-   `https://suraksha-sss.netlify.app/.netlify/functions/watch-event`
+   Restart the bridge after setting the variable.
 
-   Set `SURAKSHA_CLOUD_EVENT_URL` only if you intentionally use a different deployment.
+The bridge keeps a token received from the pairing page in process memory only. It is not written to disk, frontend storage, firmware, or GitHub. Pair again after restarting the bridge if you want the page to configure it automatically.
 
-The hosted page uses `http://127.0.0.1:8000` only to reach the USB serial bridge on the same computer. Pairing and cloud event storage use the production Netlify website and Supabase. Never put the one-time device token in firmware, frontend code, or GitHub.
+## Cloud forwarding
+
+The bridge forwards received SOS and heartbeat packets to the production Netlify function by default:
+
+`https://suraksha-sss.netlify.app/.netlify/functions/watch-event`
+
+Set `SURAKSHA_CLOUD_EVENT_URL` only if you intentionally use another deployment. The computer running the bridge needs internet access for cloud updates; the watch and relay ESP32 do not need Wi-Fi.
 
 ## API
 
-- `GET /api/device/status` — connection, latest device telemetry, serial ports and recent SOS/button events.
+- `GET /health` — bridge health.
+- `GET /api/device/status` — connection, latest telemetry, serial ports and recent events.
+- `POST /api/device/pair-token` — configure the paired device token in bridge memory.
 - `POST /api/device/connect` — JSON body `{"port":"COM5"}`; omit port only when exactly one serial port is detected.
 - `POST /api/device/disconnect` — close the serial connection.
 - `POST /api/device/command` — JSON body `{"command":"ping"}`.
 
-Set `SURAKSHA_SERIAL_PORT` to choose a port automatically. The baud rate defaults to 115200. Never expose this unauthenticated local bridge to the public internet.
+Set `SURAKSHA_SERIAL_PORT` to choose a port automatically. The baud rate defaults to 115200. The production website origin and local Vite origins are allowed by default; override with `SURAKSHA_ALLOWED_ORIGINS` if needed.
 
 ## Wire protocol
 
