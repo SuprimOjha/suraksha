@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_DEVICE_BRIDGE_URL || "http://127.0.0.1:8000").replace(/\\/+$/, "");
+const API_BASE = (import.meta.env.VITE_DEVICE_BRIDGE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 
 export type SerialPort = { device: string; description: string };
 export type DeviceEvent = { received_at?: string; type?: string; trigger?: string; device_id?: string; uptime_ms?: number };
