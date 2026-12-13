@@ -12,7 +12,25 @@ pip install -r requirements.txt
 uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/health`. Keep the host bound to localhost. The frontend dev origin is allowed by default.
+Open `http://127.0.0.1:8000/health`. Keep the host bound to localhost. The production website origin `https://suraksha-sss.netlify.app` and local Vite development origins are allowed by default. When you use the hosted website, open it on the same computer that runs this bridge and has the relay ESP32 connected by USB.
+
+## Production account pairing and cloud forwarding
+
+1. Open [SURAKSHA](https://suraksha-sss.netlify.app/) and sign in.
+2. Open Device & GPS → Pair your SURAKSHA Watch.
+3. Pair device ID `SURAKSHA-WATCH-01` and copy the one-time token.
+4. Set the token in the relay computer's PowerShell session before starting the bridge:
+
+   ```powershell
+   $env:SURAKSHA_DEVICE_TOKEN = "PASTE_THE_ONE_TIME_DEVICE_TOKEN"
+   ```
+
+5. The bridge sends accepted watch packets to the production endpoint by default:
+   `https://suraksha-sss.netlify.app/.netlify/functions/watch-event`
+
+   Set `SURAKSHA_CLOUD_EVENT_URL` only if you intentionally use a different deployment.
+
+The hosted page uses `http://127.0.0.1:8000` only to reach the USB serial bridge on the same computer. Pairing and cloud event storage use the production Netlify website and Supabase. Never put the one-time device token in firmware, frontend code, or GitHub.
 
 ## API
 
