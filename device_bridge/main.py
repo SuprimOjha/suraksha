@@ -1,4 +1,4 @@
-""""Local USB-serial bridge between the SURAKSHA web app and an ESP32.
+"""Local USB-serial bridge between the SURAKSHA web app and an ESP32.
 
 Run locally only. This service is intentionally not an emergency dispatch service.
 """
