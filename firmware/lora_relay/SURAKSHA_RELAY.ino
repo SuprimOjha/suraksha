@@ -19,28 +19,49 @@ static const char *RELAY_ID = "SURAKSHA-RELAY-01";
 
 WiFiClientSecure secureClient;
 
-void sendAck(const char *deviceId, uint32_t seq, bool accepted) {
+// This ACK confirms only that the relay received the LoRa packet.
+// Cloud delivery is reported separately over the relay's serial log/dashboard.
+void sendRelayAck(const char *deviceId, uint32_t seq) {
   StaticJsonDocument<128> ack;
-  ack["event"] = "ack";
+  ack["event"] = "relay_ack";
   ack["device_id"] = deviceId;
   ack["seq"] = seq;
-  ack["accepted"] = accepted;
+  ack["relay_received"] = true;
+
   String payload;
   serializeJson(ack, payload);
   LoRa.beginPacket();
   LoRa.print(payload);
-  LoRa.endPacket();
+  const int result = LoRa.endPacket();
+  Serial.printf("Relay ACK %s for seq %lu\n",
+                result == 1 ? "sent" : "failed",
+                (unsigned long)seq);
 }
 
 bool connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return true;
+
+  static unsigned long lastAttempt = 0;
+  if (lastAttempt != 0 && millis() - lastAttempt < 10000) return false;
+  lastAttempt = millis();
+
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  Serial.println("Connecting to WiFi...");
   const unsigned long started = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - started < 15000) {
-    delay(300);
+  while (WiFi.status() != WL_CONNECTED && millis() - started < 10000) {
+    delay(250);
   }
-  return WiFi.status() == WL_CONNECTED;
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.print("WiFi connected. IP: ");
+    Serial.println(WiFi.localIP());
+    return true;
+  }
+
+  Serial.println("WiFi connection pending; will retry later");
+  return false;
 }
 
 bool forwardEvent(JsonDocument &doc) {
@@ -57,7 +78,11 @@ bool forwardEvent(JsonDocument &doc) {
   secureClient.setInsecure();
 
   HTTPClient http;
-  if (!http.begin(secureClient, EVENT_URL)) return false;
+  if (!http.begin(secureClient, EVENT_URL)) {
+    Serial.println("Could not initialize HTTPS request");
+    return false;
+  }
+
   http.addHeader("Content-Type", "application/json");
   http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
   http.setTimeout(12000);
@@ -67,13 +92,16 @@ bool forwardEvent(JsonDocument &doc) {
   http.end();
 
   Serial.printf("Cloud response: %d %s\n", status, response.c_str());
-  return status == 202;
+  const bool accepted = status == 202;
+  Serial.println(accepted ? "Cloud accepted event" : "Cloud delivery failed");
+  return accepted;
 }
 
 void setup() {
   Serial.begin(115200);
+
   WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.setAutoReconnect(true);
 
   SPI.begin(LORA_SCK, LORA_MISO, LORA_MOSI, LORA_SS);
   LoRa.setPins(LORA_SS, LORA_RST, LORA_DIO0);
@@ -81,6 +109,7 @@ void setup() {
     Serial.println("LoRa init failed. Check RA-02 wiring.");
     while (true) delay(1000);
   }
+
   LoRa.setSyncWord(0x12);
   LoRa.setSpreadingFactor(7);
   LoRa.setSignalBandwidth(125E3);
@@ -88,9 +117,7 @@ void setup() {
   LoRa.enableCrc();
 
   Serial.println("SURAKSHA WiFi relay ready");
-  Serial.println("Connecting to WiFi...");
-  if (connectWiFi()) Serial.println("WiFi connected");
-  else Serial.println("WiFi not connected yet; will retry for each event");
+  connectWiFi();
 }
 
 void loop() {
@@ -124,9 +151,16 @@ void loop() {
   doc["rssi"] = LoRa.packetRssi();
   doc["snr"] = LoRa.packetSnr();
 
-  Serial.printf("Received %s from %s (seq %lu)\n", eventName, deviceId, (unsigned long)seq);
-  const bool accepted = forwardEvent(doc);
-  sendAck(deviceId, seq, accepted);
+  Serial.printf("Received %s from %s (seq %lu)\n",
+                eventName, deviceId, (unsigned long)seq);
 
-  Serial.println(accepted ? "Cloud accepted event" : "Cloud delivery failed");
+  // Respond immediately so a slow HTTPS request cannot outlast the watch's
+  // 2.5-second LoRa ACK window. This confirms relay reception, not cloud delivery.
+  sendRelayAck(deviceId, seq);
+
+  // Cloud delivery continues after the watch has received its relay ACK.
+  const bool cloudAccepted = forwardEvent(doc);
+  Serial.printf("Cloud status for seq %lu: %s\n",
+                (unsigned long)seq,
+                cloudAccepted ? "accepted" : "not accepted");
 }
