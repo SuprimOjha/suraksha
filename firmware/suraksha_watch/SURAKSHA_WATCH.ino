@@ -19,41 +19,79 @@
 #define LORA_MOSI 23
 #define LORA_FREQ 433E6
 
-const char* DEVICE_ID = "SURAKSHA-WATCH-01";
+const char *DEVICE_ID = "SURAKSHA-WATCH-01";
 HardwareSerial GPSSerial(2);
 TinyGPSPlus gps;
 Adafruit_SH1106G display(128, 64, &Wire, -1);
+
 bool previousButton = HIGH;
-unsigned long lastDebounce = 0, lastHeartbeat = 0;
 bool stableButton = HIGH;
+unsigned long lastDebounce = 0;
+unsigned long lastHeartbeat = 0;
 uint32_t sequenceNo = 0;
 
-void drawStatus(const char* line1, const char* line2) {
-  display.clearDisplay(); display.setTextColor(SH110X_WHITE);
-  display.setTextSize(1); display.setCursor(0, 0); display.println("SURAKSHA WATCH");
+void drawStatus(const char *line1, const char *line2) {
+  display.clearDisplay();
+  display.setTextColor(SH110X_WHITE);
+  display.setTextSize(1);
+  display.setCursor(0, 0);
+  display.println("SURAKSHA WATCH");
   display.drawLine(0, 12, 127, 12, SH110X_WHITE);
-  display.setCursor(0, 20); display.println(line1);
-  display.setCursor(0, 36); display.println(line2);
+  display.setCursor(0, 20);
+  display.println(line1);
+  display.setCursor(0, 36);
+  display.println(line2);
   display.display();
 }
 
-bool sendPacket(const char* eventName) {
-  StaticJsonDocument<220> doc;
-  doc["v"] = 1; doc["device_id"] = DEVICE_ID; doc["event"] = eventName;
-  doc["seq"] = ++sequenceNo;
-  doc["gps_valid"] = gps.location.isValid() && gps.location.age() < 10000;
-  if (doc["gps_valid"].as<bool>()) {
+bool waitForRelayAck(uint32_t expectedSeq, unsigned long timeoutMs) {
+  LoRa.receive();
+  const unsigned long started = millis();
+
+  while (millis() - started < timeoutMs) {
+    const int packetSize = LoRa.parsePacket();
+    if (packetSize) {
+      String response;
+      while (LoRa.available()) response += (char)LoRa.read();
+
+      StaticJsonDocument<160> ack;
+      if (!deserializeJson(ack, response) &&
+          strcmp(ack["event"] | "", "ack") == 0 &&
+          strcmp(ack["device_id"] | "", DEVICE_ID) == 0 &&
+          (uint32_t)(ack["seq"] | 0) == expectedSeq) {
+        return ack["accepted"] | false;
+      }
+    }
+    delay(5);
+  }
+  return false;
+}
+
+bool sendPacket(const char *eventName) {
+  StaticJsonDocument<256> doc;
+  doc["v"] = 1;
+  doc["device_id"] = DEVICE_ID;
+  doc["event"] = eventName;
+  const uint32_t currentSeq = ++sequenceNo;
+  doc["seq"] = currentSeq;
+
+  const bool gpsValid = gps.location.isValid() && gps.location.age() < 10000;
+  doc["gps_valid"] = gpsValid;
+  if (gpsValid) {
     doc["latitude"] = gps.location.lat();
     doc["longitude"] = gps.location.lng();
     doc["gps_accuracy_m"] = gps.hdop.isValid() ? gps.hdop.hdop() * 5.0 : 25.0;
     doc["satellites"] = gps.satellites.isValid() ? gps.satellites.value() : 0;
   }
-  char payload[240];
-  const size_t len = serializeJson(doc, payload, sizeof(payload));
-  if (!len || len >= sizeof(payload)) return false;
-  LoRa.beginPacket(); LoRa.write((const uint8_t*)payload, len);
-  const bool ok = LoRa.endPacket() == 1;
-  return ok;
+
+  String payload;
+  serializeJson(doc, payload);
+  LoRa.idle();
+  LoRa.beginPacket();
+  LoRa.print(payload);
+  if (LoRa.endPacket() != 1) return false;
+
+  return waitForRelayAck(currentSeq, 2500);
 }
 
 void setup() {
@@ -62,30 +100,50 @@ void setup() {
   GPSSerial.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);
   Wire.begin(OLED_SDA, OLED_SCL);
   display.begin(0x3C, true);
-  drawStatus("Starting GPS...", "LoRa starting");
+  drawStatus("Starting GPS...", "Starting LoRa");
+
   SPI.begin(LORA_SCK, LORA_MISO, LORA_MOSI, LORA_SS);
   LoRa.setPins(LORA_SS, LORA_RST, LORA_DIO0);
-  if (!LoRa.begin(LORA_FREQ)) { drawStatus("LoRa init failed", "Check RA-02 wiring"); while (true) delay(1000); }
-  LoRa.setSyncWord(0x12); LoRa.setSpreadingFactor(7); LoRa.setSignalBandwidth(125E3);
-  LoRa.setCodingRate4(5); LoRa.enableCrc(); LoRa.setTxPower(17);
+  if (!LoRa.begin(LORA_FREQ)) {
+    drawStatus("LoRa init failed", "Check RA-02 wiring");
+    while (true) delay(1000);
+  }
+
+  LoRa.setSyncWord(0x12);
+  LoRa.setSpreadingFactor(7);
+  LoRa.setSignalBandwidth(125E3);
+  LoRa.setCodingRate4(5);
+  LoRa.enableCrc();
+  LoRa.setTxPower(17);
+  LoRa.receive();
+
   drawStatus("LoRa ready", "Waiting for GPS");
 }
 
 void loop() {
   while (GPSSerial.available()) gps.encode(GPSSerial.read());
+
   const bool raw = digitalRead(SOS_PIN);
-  if (raw != previousButton) { previousButton = raw; lastDebounce = millis(); }
+  if (raw != previousButton) {
+    previousButton = raw;
+    lastDebounce = millis();
+  }
+
   if (millis() - lastDebounce > 45 && raw != stableButton) {
     stableButton = raw;
     if (stableButton == LOW) {
-      const bool sent = sendPacket("sos");
-      drawStatus(sent ? "SOS SENT" : "SOS TX FAILED", gps.location.isValid() ? "GPS fix available" : "Waiting for GPS");
-      delay(120);
+      drawStatus("Sending SOS...", "Contacting relay");
+      const bool delivered = sendPacket("sos");
+      drawStatus(delivered ? "SOS DELIVERED" : "SOS NOT CONFIRMED",
+                 gps.location.isValid() ? "GPS fix available" : "No GPS fix");
+      delay(250);
     }
   }
-  if (millis() - lastHeartbeat > 30000) {
+
+  if (millis() - lastHeartbeat >= 30000) {
     lastHeartbeat = millis();
-    sendPacket("heartbeat");
-    drawStatus(gps.location.isValid() ? "GPS FIX OK" : "GPS SEARCHING", "LoRa link active");
+    const bool delivered = sendPacket("heartbeat");
+    drawStatus(gps.location.isValid() ? "GPS FIX OK" : "GPS SEARCHING",
+               delivered ? "Cloud link active" : "Relay/cloud offline");
   }
 }
