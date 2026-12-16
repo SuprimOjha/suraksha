@@ -122,3 +122,48 @@
 .search-result small { opacity: .68; }
 
 .suraksha-incident-map{width:100%;height:260px;min-height:220px;border:1px solid #e3e9e7;border-radius:10px;overflow:hidden;margin:12px 0}.maplibregl-ctrl-attrib{font-size:10px}
+
+/* Device pairing dashboard and dedicated GPS workspace */
+.device-workspace,.gps-workspace{display:grid;gap:16px;min-width:0}
+.device-page-intro{display:flex;align-items:flex-start;gap:15px;padding:21px 23px;background:linear-gradient(115deg,#f0f7f4,#f7f9fc);border:1px solid #e2ebe6;border-radius:13px}
+.device-page-icon,.pairing-heading-icon,.gps-summary-icon,.gps-contact-icon{display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:12px;background:#e5f3eb;color:#16845b}
+.device-page-intro h2{font:750 16px Manrope;color:#253247;margin:3px 0 6px}
+.device-page-intro p{font-size:11px;line-height:1.65;color:#738196;margin:0;max-width:760px}
+.pairing-panel{padding:22px;min-width:0}.pairing-heading-icon{background:#eef0ff;color:#5965ce}
+.pairing-form{display:grid;gap:8px}.pairing-form .device-port-label{max-width:560px;margin:0 0 8px}
+.pairing-form input{width:100%;height:43px;border:1px solid #dce2eb;border-radius:9px;padding:0 12px;color:#263246;background:#fff}
+.pairing-actions{display:flex;gap:9px;flex-wrap:wrap}
+.pairing-status{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:17px;padding-top:15px;border-top:1px solid #edf0f4}
+.pairing-muted{font-size:11px;color:#778397}
+.token-reveal{display:grid;gap:10px;margin-top:18px;padding:17px;border:1px solid #cfe6d9;border-radius:12px;background:#f5fbf7}
+.token-reveal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#16845b}
+.token-reveal-heading strong,.token-reveal-heading span{display:block}.token-reveal-heading strong{font-size:13px;color:#263a31}.token-reveal-heading span{font-size:10px;color:#718579;margin-top:4px}
+.token-reveal textarea{width:100%;resize:vertical;border:1px solid #dbe8df;border-radius:8px;background:#fff;padding:12px;color:#24364a;font:11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.pairing-footnote,.device-security-note{display:flex;align-items:flex-start;gap:8px;margin:17px 0 0;color:#7b8798;font-size:10px;line-height:1.6}
+.pairing-footnote svg,.device-security-note svg{flex:none;margin-top:1px;color:#16845b}
+.device-architecture{padding:21px}
+.architecture-flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.architecture-flow>div{display:grid;justify-items:center;gap:7px;min-width:0;padding:17px 9px;border:1px solid #e8edf1;border-radius:11px;text-align:center;color:#5965ce;background:#fbfcfd}
+.architecture-flow strong{font-size:11px;color:#2d3c50}.architecture-flow span{font-size:9px;line-height:1.4;color:#8491a3}
+.architecture-flow>b{font-size:9px;color:#7e8b9e;text-transform:uppercase;letter-spacing:.6px}
+.gps-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.gps-summary-card{display:grid;grid-template-columns:38px 1fr;column-gap:11px;align-items:center;padding:16px;min-width:0}
+.gps-summary-icon{width:36px;height:36px;grid-row:span 3;background:#eef0ff;color:#5965ce}
+.gps-summary-label{font-size:10px;color:#8491a3}.gps-summary-card strong{font:750 14px Manrope;color:#27364a;overflow-wrap:anywhere}.gps-summary-card small{font-size:9px;line-height:1.5;color:#8491a3}
+.gps-main-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:15px;align-items:start}
+.gps-map-panel,.gps-contacts-panel,.gps-alerts-panel{padding:20px;min-width:0}
+.gps-coordinate-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:3px 0 10px}
+.gps-coordinate-row strong{font:650 12px ui-monospace,SFMono-Regular,Consolas,monospace;color:#2c3c50}.gps-coordinate-row span{font-size:10px;color:#718096}
+.gps-external-map{display:inline-flex;align-items:center;gap:7px;color:#167b55;font-size:11px;font-weight:700;text-decoration:none}
+.gps-share-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:17px;padding-top:15px;border-top:1px solid #edf0f4}
+.gps-share-controls>div{display:grid;gap:4px;min-width:0}.gps-share-controls strong{font-size:11px;color:#2d3c50}.gps-share-controls span{font-size:9px;color:#8491a3;line-height:1.5}
+.gps-empty{min-height:220px;display:grid;align-content:center;justify-items:center;gap:9px;padding:20px;text-align:center;color:#8793a5}
+.gps-empty svg{color:#7183a0}.gps-empty strong{font-size:12px;color:#455368}.gps-empty span{max-width:330px;font-size:10px;line-height:1.6}.gps-empty.compact{min-height:170px}
+.gps-contact-row{display:flex;align-items:center;gap:10px;padding:13px 0;border-top:1px solid #edf0f4}
+.gps-contact-icon{width:34px;height:34px;border-radius:9px}.gps-contact-copy{display:grid;gap:4px;min-width:0;flex:1}
+.gps-contact-copy strong{font-size:11px;color:#2d3c50}.gps-contact-copy span{font:10px ui-monospace,SFMono-Regular,Consolas,monospace;color:#718096;overflow-wrap:anywhere}.gps-contact-copy small{font-size:9px;color:#929daf}
+.gps-contact-row>a,.gps-alert-row>a{font-size:10px;font-weight:700;color:#167b55;text-decoration:none;white-space:nowrap}
+.gps-alert-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #edf0f4}
+.gps-alert-row>div{display:grid;gap:4px}.gps-alert-row strong{font-size:11px;color:#2d3c50}.gps-alert-row span{font-size:9px;color:#8491a3}
+@media(max-width:850px){.gps-main-grid{grid-template-columns:1fr}.gps-summary-grid{grid-template-columns:1fr 1fr}.architecture-flow{grid-template-columns:1fr}.architecture-flow>b{justify-self:center;transform:rotate(90deg)}}
+@media(max-width:560px){.gps-summary-grid{grid-template-columns:1fr}.pairing-panel,.device-architecture,.gps-map-panel,.gps-contacts-panel,.gps-alerts-panel{padding:15px}.pairing-actions .button{flex:1;justify-content:center}.gps-share-controls{align-items:flex-start;flex-direction:column}.gps-share-controls .button{width:100%}.gps-alert-row{align-items:flex-start;flex-direction:column}.device-page-intro{padding:16px}.gps-coordinate-row{flex-direction:column}}
