@@ -44,6 +44,8 @@ void drawStatus(const char *line1, const char *line2) {
   display.display();
 }
 
+// This waits only for confirmation that the relay received the LoRa packet.
+// It deliberately does not claim that the cloud accepted the event.
 bool waitForRelayAck(uint32_t expectedSeq, unsigned long timeoutMs) {
   LoRa.receive();
   const unsigned long started = millis();
@@ -56,10 +58,10 @@ bool waitForRelayAck(uint32_t expectedSeq, unsigned long timeoutMs) {
 
       StaticJsonDocument<160> ack;
       if (!deserializeJson(ack, response) &&
-          strcmp(ack["event"] | "", "ack") == 0 &&
+          strcmp(ack["event"] | "", "relay_ack") == 0 &&
           strcmp(ack["device_id"] | "", DEVICE_ID) == 0 &&
           (uint32_t)(ack["seq"] | 0) == expectedSeq) {
-        return ack["accepted"] | false;
+        return ack["relay_received"] | false;
       }
     }
     delay(5);
@@ -133,8 +135,8 @@ void loop() {
     stableButton = raw;
     if (stableButton == LOW) {
       drawStatus("Sending SOS...", "Contacting relay");
-      const bool delivered = sendPacket("sos");
-      drawStatus(delivered ? "SOS DELIVERED" : "SOS NOT CONFIRMED",
+      const bool relayReceived = sendPacket("sos");
+      drawStatus(relayReceived ? "SOS TO RELAY" : "SOS NOT CONFIRMED",
                  gps.location.isValid() ? "GPS fix available" : "No GPS fix");
       delay(250);
     }
@@ -142,8 +144,8 @@ void loop() {
 
   if (millis() - lastHeartbeat >= 30000) {
     lastHeartbeat = millis();
-    const bool delivered = sendPacket("heartbeat");
+    const bool relayConnected = sendPacket("heartbeat");
     drawStatus(gps.location.isValid() ? "GPS FIX OK" : "GPS SEARCHING",
-               delivered ? "Cloud link active" : "Relay/cloud offline");
+               relayConnected ? "Relay connected" : "Relay offline");
   }
 }
